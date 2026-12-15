@@ -24,9 +24,9 @@ I connected the two ports on one SN1000 with an OM4 cable. With the host data pa
 
 **2026-12-16 · [D8S1 上电诊断 / Power-up diagnostics](d8s1/)**
 
-关机约 30 秒再开机后，D8S1 自动加载，双 Gen3 x8 端点和只读驱动正常。两口均请求低功耗，均未锁定。D8S2 已核对两口的固定请求表，自动初始化仍待上板验证。下方构建命令和一小时长测对应 D8。
+关机约 30 秒再开机后，D8S1 自动加载，双 Gen3 x8 端点和只读驱动正常。两口均请求低功耗，均未锁定。[D8S2 / P11](d8s2/) 已生成源码，双端点互锁、5 组请求表测试及 70 笔 UART 交互仿真通过，自动初始化仍待上板验证。下方构建命令和一小时长测对应 D8。
 
-D8S1 loaded after a host shutdown with AC connected. Both Gen3 x8 endpoints enumerated. Both cages asserted LPMode and neither receiver locked. D8S2 request tables have been checked offline. Automatic initialization awaits hardware testing. The build instructions and one-hour result below cover D8.
+D8S1 loaded after a host shutdown with AC connected. Both Gen3 x8 endpoints enumerated. Both cages asserted LPMode and neither receiver locked. [D8S2 / P11](d8s2/) passed the dual-endpoint interlock simulation, five offline request-table test groups and a 70-exchange UART simulation. Automatic initialization awaits hardware testing. The build instructions and one-hour result below cover D8.
 
 ## 中文
 
@@ -186,6 +186,7 @@ The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n
 | 2026-12-15 | [D8 / P9 R4](d8/) · 双口一小时长测 / standalone endurance, Flash boot and smoke test |
 | 2026-12-16 | [双端点上机](d8/results/host-links.txt) · Windows enumeration and read-only diagnostics |
 | 2026-12-16 | [D8S1 / P10](d8s1/) · FPGA Flash 回读、自动启动与低功耗请求 / Flash readback, automatic boot and LPMode observations |
+| 2026-12-16 | [D8S2 / P11](d8s2/) · 双口初始化源码与离线检查 / Startup sequencer and offline checks |
 
 ## 复现实验 · Reproduce the tests
 

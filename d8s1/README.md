@@ -47,7 +47,7 @@ D8 一小时长测前，两只模块已收到退出低功耗的请求，切换 F
 
 复位活动来自状态变化标记，不能换算成精确脉冲数。无锁定、无码字时无法计算 BER。LPMode 高表示板管请求低功耗，模块的实际工作状态还受内部覆盖位影响。这次没有读取模块字节 93、实际功耗或输出光功率。
 
-### D8S2 · 下一项实验
+### [D8S2 · 下一项实验](../d8s2/)
 
 已离线对照历史实测，核对了两个笼位的固定请求表。下一版计划逐口确认模块身份、温度、电压及功耗控制位，撤销低功耗请求后复读，再观察两边的 PCS、FEC 和接收码字。此阶段尚无 D8S2 上板结果。
 
@@ -72,6 +72,6 @@ This is a source delta with sanitized results. The main build command still targ
 - The seven replies covered controller version 3.0.5.1000, two GPIO reads, two CMS reads and two repeat GPIO reads. Each cage returned GPIO 0x9C and CMS 0x07. Both modules were present, power enabled, reset released, no current overcurrent indication, and **LPMode high**.
 - Both MAC clocks measured 322.2656 MHz. All 31 observations per port over 30.009 seconds showed local fault, 0/20 PCS locks, no FEC alignment and zero codewords. A separate 12-second trace showed 15 reset activity groups on QSFP1 and 16 on QSFP2. These are sampled activity groups. BER cannot be inferred without lock.
 
-### D8S2 · Next experiment
+### [D8S2 · Next experiment](../d8s2/)
 
 LPMode is a request. Module byte 93, actual power consumption and optical output were not measured. The fixed request tables for both cages have been compared offline with earlier captures. The next design aims to check each module’s identity, temperature, voltage and power controls, release the requests, read back the state and compare PCS lock, FEC alignment and codeword counts. No D8S2 hardware result is available at this milestone.

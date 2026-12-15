@@ -51,3 +51,5 @@
 !/NOTICE.md
 !/d8s1/script/n6_config.tcl
 !/d8s1/src/d8_management.sv
+!/d8s2/script/n6_config.tcl
+!/d8s2/src/d8_management.sv
