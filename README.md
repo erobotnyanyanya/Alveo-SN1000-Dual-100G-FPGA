@@ -4,23 +4,21 @@
 
 [编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
-Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) 把 SN1000 的硬件规格写成了 2×100G QSFP28，同一张表里，100GbE 却只支持 Port 1。换上自己写的 FPGA 固件，**两个光口同时跑满 100G，连续一小时，110 亿帧全部校验通过。**
+折腾这张 SN1000，起初就想在 Windows 下把两个 100G 口都用起来。翻到 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，同一张表里，硬件规格写着 2×100G QSFP28，100GbE 却只支持 Port 1。
+
+驱动还没写好，先拿一根光纤把两个口对接，发包、验包都交给 FPGA。换上自研固件，**两个方向同时跑满 100G，持续了一个多小时。每边发了 55 亿帧，110 亿帧逐帧校验全过。** 第二天装回主机，Windows 认出了两个 PCIe 端点，两个光口倒是一个都没锁上。
 
 [![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
 
-- **双口 100G，GTY 和 GTM 各跑一路。** 这张卡用的是 `xcu26-vsva1365-2L-e`。QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM，每路 25.78125 Gb/s NRZ。两个口各用一个 322.265625 MHz 的 CMAC，全双工收发，当前收发通路由 FPGA 直接处理。
-- **单槽双端点，PCIe 3.0 x16 → 4.0 x8 × 2。** [原厂支持 Gen3 x16 或单路 Gen4 x8](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)，扣掉线路编码开销，单向都只有约 126 Gb/s，喂不饱两个 100G 口。我把 `X0Y0` 和 `X0Y1` 两个 PCIe 硬核都用上了，BIOS 里把插槽拆成 `x8+x8`。每个口独占一路 x8 和一个 QDMA，AXI-Stream 位宽 512 位，时钟 250 MHz。两路都协商到 Gen4 x8 时，理论单向合计约 252 Gb/s。[拆分方案与带宽计算](docs/pcie/)
-- **同卡双口光纤直连。** 两只 Finisar `FTLC9559REPM`（100GBASE-SR4），一根康宁 OM4 MPO-12 跳线。FPGA 双向同时满载至少 **3,604.983 秒**，每个方向 55 亿帧，计入以太网开销每帧 8,216 字节。FCS 错误、FEC 已纠正和不可纠正码字计数全为零。
+**烤机时没开主机 DMA。** 图里两路 PCIe 都按 Gen4 x8 设计，这台机器上实际跑的是双 Gen3 x8。双 Gen4 x8 和主机侧 200G DMA 吞吐还没测。
 
-**主机实测到双 Gen3 x8。** 这台机器上，Windows 起初只认出一个设备，打开插槽拆分后才[认出两个独立端点](d8/results/host-links.txt)。双 Gen4 x8 和主机侧 200G DMA 吞吐还没测。
+> **上板先量 VCCINT。** 同一张卡上读到过 0.72 V 和 0.85 V。D8 只在 0.85 V 下做过时序分析和实测。电压没确认稳在 0.85 V 之前，先别加载这版固件或打流。[板级排障记录](docs/bring-up/)
 
-**板载 Arm 留到下一阶段。** FPGA 和 Arm 之间单独预留了一条 PCIe x8，和主机插槽拆出的两路 x8 相互独立。Arm 侧还没开始开发，等双 QSFP28 和 Windows 驱动做完再接着做。
+## 同一张卡，两个口用的收发器还不一样
 
-个人独立开发，GPT-6.3 Astra 辅助。工程用到了 [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) 和 [Taxi](https://github.com/fpganinja/taxi)。
+QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM。[Taxi](https://github.com/fpganinja/taxi) 的 AU45N 示例开了 QSFP1。第二个口没法照抄，连收发器原语、复位和校准流程都不同。最后参考 [OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) 的双 CMAC 结构，两边的时钟和复位分开处理。每条 lane 跑 25.78125 Gb/s NRZ，两个 CMAC 各用一路 322.265625 MHz 时钟。
 
-## 双口烤机实测
-
-当时 Windows 网卡驱动还没写好，我把发包器和校验器都放进了 FPGA。两边同时发包，各自逐帧检查对面送来的数据。烤机前两只光模块已经初始化，测试期间关闭主机 DMA。
+12 月 15 日在独立底板上烤机，两个口各插一只 Finisar `FTLC9559REPM`（100GBASE-SR4），中间接一根康宁 OM4 MPO-12 跳线。开测前两只模块都已经初始化。
 
 | 2026-12-15 | QSFP1 → QSFP2 | QSFP2 → QSFP1 |
 |---|---:|---:|
@@ -30,28 +28,44 @@ Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN
 | 内容错误 / FCS 错误 | 0 / 0 | 0 / 0 |
 | FEC 已纠正 / 不可纠正码字 | 0 / 0 | 0 / 0 |
 
-每帧 AXI 数据 8,192 字节，线速按 8,216 字节折算。[完整计数](d8/results/endurance_verified.txt) · [烤机截图](d8/results/endurance.png)
+每帧 AXI 数据 8,192 字节，加上前导码、FCS 和帧间隔，按 8,216 字节算线速。两边各发了 3,615.040 秒。把[采样记录](d8/results/endurance_verified.txt)按时间对齐，能确认同时满载的部分至少有 **3,604.983 秒**。
 
-## 上电排障
+上一版已经跑过半小时。想再多跑半小时，光改 Tcl 里的等待时间没用，发包器数够帧就停了。按这个帧长，100G 跑一小时要发将近 55 亿帧，32 位装不下。[发包器](d8/p9/src/sn1000_optical_test.sv)的主计数器加到了 33 位，帧序号也得跟着加一位，写进首拍。否则过了 2³² 帧，对面就会收到重复的序号。
 
-**先量 VCCINT。** 同一张卡测到过 `0.72 V` 和 `0.85 V`。有一次 DS12 黄灯都灭了，连读十次还是 `0.721 V`。**加载固件和打流前，先确认 VCCINT 稳在 0.85 V。**
+![双口各收发 55 亿帧](d8/results/endurance.png)
 
-烤机用的版本按 0.85 V 模型收敛，WNS 只剩 +0.023 ns，WHS 只剩 +0.004 ns。还有 18 项 Critical CDC 待复核。换版本重新跑实现时，也要核对外部复位、GPIO 和 UART 的时序约束。暂不修改板管固件。[电压记录和排查过程](docs/bring-up/)
+## 一个插槽，两路 Gen4 x8
 
-**关机再开机，两个光口都没锁。** 整机关机约 30 秒再开机，期间没拔市电。FPGA 从 Flash 自动加载，主机侧通过 PCIe BAR 只读轮询两个端点的状态。从板管读到的状态看，两个 QSFP28 模块都在位，复位已释放，两个笼位的 `LPMode` 引脚却都被拉高了。观察 30 秒，两路 RX PCS 都没锁定，FEC 也没对齐。[上电实测](d8s1/)
+[原厂给的两种接法](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)是 Gen3 x16 和单路 Gen4 x8。扣掉线路编码开销，单向都只有约 126 Gb/s。两个光口一起往主机送数据，一条链路吃不下。
 
-新版固件在启动时逐个检查模块，拉低 `LPMode` 后再读回确认。串口仿真和顶层综合已通过，正在布局布线。上板后要对比拉低前后的 PCS 和 FEC 状态，确认失锁是否和低功耗模式有关。[初始化进度](d8s2/)
+Gen4 x8 只占半个插槽，剩下八条 lane 正好给另一个口。于是把 `X0Y0` 和 `X0Y1` 两个 PCIe 硬核都用上，每个光口各接一套 QDMA。两路都能协商到 Gen4 x8 的话，单向理论带宽合计约 252 Gb/s。[拆分方案与带宽计算](docs/pcie/)
 
-## 端口对应关系
+第一次开机，Windows 只认出一个设备。进 BIOS 把对应插槽拆成 `x8+x8`，重启后[两个端点都出来了](d8/results/host-links.txt)。还有个容易接反的地方，逻辑口 0 对应挡板上的 QSFP2。
 
 | 逻辑端口 | 挡板标记 | 主机硬核 | 主机接口 | 本地队列 |
 |---|---|---|---|---|
 | PORT 0 | QSFP2 | X0Y1 | PF0 · 512 位 AXI Stream @ 250 MHz | 0 |
 | PORT 1 | QSFP1 | X0Y0 | PF0 · 512 位 AXI Stream @ 250 MHz | 0 |
 
-控制接口跑 125 MHz，两个 CMAC 各用一路 322.265625 MHz 时钟。两个端点共用插槽的 PERST#，都关闭了 FLR。主机收发通路的帧长设为 64–1518 字节。
+两个端点共用插槽的 `PERST#`，都关了 FLR。控制接口跑 125 MHz。主机通路的帧长设为 64–1518 字节，和光口烤机用的长帧不同。
+
+板载 Arm 和 FPGA 之间还单独留了一条 PCIe x8，不占插槽的 16 条 lane。等双 QSFP28 和 Windows 驱动做完，再动 Arm 这部分。
+
+## 同一份固件，换回主机就没锁
+
+头一天烤机，切换 FPGA 设计时板卡一直带电，两只光模块已经收到过退出低功耗模式的命令。换回主机后，两路 MAC 时钟都在跑，[盯了 30 秒](d8/results/host-optics.txt)，RX PCS 一直没锁，FEC 也没对齐。
+
+于是加了个只读窗口，直接查板管。整机关机约 30 秒再开，没拔市电。FPGA 从 Flash 自动加载，主机能轮询两个端点的 BAR。[板管读回的状态](d8s1/)里，两只模块都在位，复位也放了，偏偏两个笼位的 `LPMode` 都是高电平。
+
+[新版固件](d8s2/)启动时会逐个检查模块，拉低 `LPMode` 再读回。串口仿真和顶层综合已通过，正在布局布线。是不是低功耗模式导致失锁，还得上板对比。
+
+### DS12 灭了也得量电压
+
+有一次等到 DS12 黄灯熄灭，又连读了十次 VCCINT，十次都是 `0.721 V`。烤机那版按 0.85 V 模型跑时序，WNS 只剩 +0.023 ns，WHS 只剩 +0.004 ns。还有 18 项 Critical CDC 待复核。重新跑实现时也要核对外部复位、GPIO 和 UART 约束。板管固件暂时没改。[电压记录和排查过程](docs/bring-up/)
 
 ## 编译 D8
+
+一小时烤机用的是原工程。重新克隆公开仓库后，Vivado 工程能建起来，双端点仿真也跑通了，完整的综合、布局布线和 bit 生成还没从头跑一遍。
 
 参考环境为 Windows 11、Vivado 2026.2、Python 3.10 或更新版本和 Git。安装支持 xcu26-vsva1365-2L-e 的器件包，并确保 Vivado 可生成 QDMA 5.1、CMAC UltraScale+ 3.1 等所需 IP。只做编译和仿真无需接卡。请在已加载 Vivado 工具环境、能够运行 python 和 vivado.bat 的 PowerShell 中执行。
 
@@ -80,8 +94,6 @@ python d8/build.py D:/d8test --start synth
 
 若自行修改 RTL，需要更新 [输入清单](d8/p9/manifest.json) 中对应的摘要，并复核受影响的时钟、接口和检查条件。遇到校验失败时先排查版本、换行符和日志。构建脚本不连接硬件，也不写入 Flash。
 
-用刚克隆的公开源码重建了 Vivado 工程，双端点仿真通过。公开版还没从头跑完综合、布局布线和 bit 生成。一小时烤机用的是原工程。
-
 ## 复核烤机数据和仿真
 
 在仓库根目录执行下面的命令，只需要 Python。脚本从[采样记录](d8/results/counters.txt)重新计算帧数、错误计数和线速。按标称 MAC 时钟算出来是 100.000000 Gb/s，原记录是 99.999992 Gb/s。
@@ -103,12 +115,6 @@ python d8/sim/test.py D:/d8
 上半图为 QSFP1 的四路 GTY 二维 BER 眼图，每路扫描 33 × 127 个点。下半图为 QSFP2 的四路 GTM 均衡后电平及分布，每路 1,750 个 ADC 样本。GTM 横轴是样本序号，不能据此读取眼宽或误码率。采集时外部链路已建立，发包器空闲。
 
 [![四路 GTY 眼图和四路 GTM 电平分布](docs/development/eye2/receivers.png)](docs/development/eye2/receivers.png)
-
-## 烤机截图
-
-2026-12-15，独立底板，OM4 双口直连。这两张截图来自当时保存的测试页面，那时还没上 Windows 测双端点。
-
-![双口各收发 55 亿帧](d8/results/endurance.png)
 
 <details>
 <summary>Flash 启动和早期收发器测试</summary>
@@ -132,5 +138,7 @@ D8 的源码快照是 P9，烤机用的是 R4。D8S1（P10）用于上电诊断�
 [源码](d8/p9/src/) · [约束](d8/p9/constr/au45n/) · [工程检查](d8/results/project.txt) · [仿真](d8/results/simulation.txt) · [布局布线和时序](d8/results/implementation.txt) · [上电后光口状态](d8/results/host-optics.txt)
 
 ## 许可
+
+个人独立开发，GPT-6.3 Astra 辅助。
 
 请保留各文件的版权和许可标记。上游版本、修改内容和许可见 [NOTICE](NOTICE.md)。双层转接板单独提供加工文件。
