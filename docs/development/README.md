@@ -89,7 +89,11 @@ Windows 上的只读检查确认 [两个端点均为 Gen3 x8](../../d8/results/h
 
 回看前一天，长测前模块已收到退出低功耗的请求，切换 FPGA 设计时整卡仍有供电。换到主机后，启动顺序和模块管理状态不再有相同保证。时钟存在、配置完成、PCIe 枚举和光口锁定因此要分别记录。现有证据还不能把原因定为某个引脚、模块或驱动。
 
-这也是后续工作的顺序：先复现完整冷启动，按时间对齐模块管理状态、接收复位、PCS 锁定和 FEC 码字。再验证两个端点各自的单帧收发和完成项，最后在确认协商速率的主机上测两口同时同向 DMA。D8 是本篇有完整实测记录的基线，后续版本单独记录。
+### 12 月 16 日 · D8S1 把低功耗请求读了出来
+
+我在 FPGA 里加入只读板管查询窗口，保留了两条主机通路。写入 FPGA 配置 Flash 后，独立回读的 40 MiB 全部符合预期。关机约 30 秒再开机，市电仍接通，JTAG 读到新版标识 0x44385331。两个端点都协商到 Gen3 x8，Windows 只读驱动均为 Code 0。
+
+[七笔板管回复](../../d8s1/)显示两只模块在位、供电使能、复位释放，LPMode 却都为高。约 30 秒里，两口均未锁定，也没有收到 FEC 码字。低功耗请求与失锁同时出现，但模块内部覆盖位、实际功耗和光功率尚未测量。诊断版也改变了板管握手。下一步是用 D8S2 对比解除低功耗请求前后的模块状态和光口计数。
 
 ## English
 
@@ -172,4 +176,8 @@ Read-only checks on Windows found [two Gen3 x8 endpoints](../../d8/results/host-
 
 Before the endurance run the modules had received requests to leave low-power mode. The card stayed powered through an FPGA image change. The host setup did not establish that same startup sequence or module state. Clock presence, FPGA configuration, PCIe enumeration and optical lock therefore need separate observations. These results do not isolate the cause to a particular signal, module or driver.
 
-The next useful experiment is a reproducible cold start with module state, receive resets, PCS lock and FEC codewords on one timeline. Then each endpoint needs a single-frame transfer with a matching completion, followed by simultaneous same-direction DMA at a recorded PCIe speed. D8 is the hardware baseline covered here. Later revisions need their own evidence.
+### 16 December · D8S1 exposes the low-power requests
+
+I kept both host paths and added a read-only controller query window in the FPGA. An independent 40 MiB readback matched the expected Flash contents. After about 30 seconds off with AC connected, the host booted and JTAG reported 0x44385331. Both endpoints negotiated Gen3 x8 and both read-only Windows drivers reported Code 0.
+
+[Seven verified replies](../../d8s1/#english) showed both modules present, power enabled and reset released, with LPMode asserted on both cages. Neither receiver locked or counted FEC codewords over roughly 30 seconds. Module overrides, actual power consumption and optical output remain unmeasured. The diagnostic design also changed the controller handshake. D8S2 aims to compare module state and optical counters before and after releasing the requests.

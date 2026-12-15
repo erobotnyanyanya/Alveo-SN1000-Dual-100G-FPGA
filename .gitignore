@@ -49,3 +49,5 @@
 !/d8/sim/tb.sv
 !/d8/results/verify.py
 !/NOTICE.md
+!/d8s1/script/n6_config.tcl
+!/d8s1/src/d8_management.sv

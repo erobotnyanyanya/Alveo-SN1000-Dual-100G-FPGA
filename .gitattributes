@@ -2,3 +2,5 @@ hardware/adk2-2l/Gerber/* -text
 /d8/p9/** -text
 /d8/dual_x8/** -text
 /d8/c4impl/** -text
+/d8s1/src/*.sv -text
+/d8s1/script/*.tcl -text

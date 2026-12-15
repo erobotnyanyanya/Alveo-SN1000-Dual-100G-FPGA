@@ -61,7 +61,7 @@
 
 **截至这次记录，我没有给这张卡刷过板管。** D8 已写入的是 FPGA 配置 Flash。此前保存的 40 MiB 写前备份只覆盖对应的 FPGA Flash 区域，不能用来恢复板管的固件和配置。
 
-我离线检查了两个历史 SN1022 发行包，分别对应 Gen3 x16 和单 Gen4 x8。两份 1.1.1.1021 包里的板管应用区内容相同，版本为 3.0.10.1000。实卡板卡信息报文显示 3.0.5。归档校验值只能确认下载内容与归档一致，尚未完成厂商签名和本卡适配核验。
+我离线检查了两个历史 SN1022 发行包，分别对应 Gen3 x16 和单 Gen4 x8。两份 1.1.1.1021 包里的板管应用区内容相同，版本为 3.0.10.1000。早期板卡信息报文显示 3.0.5，后续 [D8S1 查询](../../d8s1/)确认完整版本为 3.0.5.1000。归档校验值只能确认下载内容与归档一致，尚未完成厂商签名和本卡适配核验。
 
 历史代码给了三个排查方向。启动过程会参考板号和配置项，存在选择 720 mV 或 850 mV 的分支，也存在跳过设置的路径。部分查询路径可能返回推导值。**这些线索来自另一个版本。当前卡到底走了哪个分支仍未知，也没有证据表明升级就会固定到 850 mV。** [AMD PG348](https://docs.amd.com/r/en-US/pg348-cms-subsystem/Register-Space) 中的 VCCINT 瞬时值寄存器属于只读遥测。
 
@@ -138,7 +138,7 @@ The missing experiment is a common startup timeline. Keep the carrier, image and
 
 **I have not flashed the board controller.** D8 was written to FPGA configuration Flash. The 40 MiB pre-write backup covers that FPGA Flash region only. It cannot restore controller firmware or configuration.
 
-I inspected two historical SN1022 1.1.1.1021 bundles offline, one for Gen3 x16 and one for single Gen4 x8. Their controller application regions matched byte for byte and carried version 3.0.10.1000. The card information reply on this unit showed 3.0.5. The archive checksums matched, but vendor authentication and compatibility with this revision remain unverified.
+I inspected two historical SN1022 1.1.1.1021 bundles offline, one for Gen3 x16 and one for single Gen4 x8. Their controller application regions matched byte for byte and carried version 3.0.10.1000. The initial board information reply showed 3.0.5. A later [D8S1 query](../../d8s1/#english) confirmed the full version as 3.0.5.1000. The archive checksums matched, but vendor authentication and compatibility with this revision remain unverified.
 
 The historical code considers board identity and stored configuration. It has branches for 720 mV, 850 mV and skipping the target write. Some query paths can return a derived value. These are leads from a different release. The path taken by this card remains unknown, and an update has no demonstrated ability to keep it at 850 mV. The instantaneous VCCINT field in [AMD PG348](https://docs.amd.com/r/en-US/pg348-cms-subsystem/Register-Space) is read-only telemetry.
 

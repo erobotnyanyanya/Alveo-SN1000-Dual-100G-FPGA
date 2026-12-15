@@ -22,6 +22,12 @@ I connected the two ports on one SN1000 with an OM4 cable. With the host data pa
 
 **Official support**　The [AMD product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28 under board specifications. That entry alone does not establish support for simultaneous line rate on both ports with AMD firmware. These measurements apply to the tested D8 design.
 
+**2026-12-16 · [D8S1 上电诊断 / Power-up diagnostics](d8s1/)**
+
+关机约 30 秒再开机后，D8S1 自动加载，双 Gen3 x8 端点和只读驱动正常。两口均请求低功耗，均未锁定。D8S2 已核对两口的固定请求表，自动初始化仍待上板验证。下方构建命令和一小时长测对应 D8。
+
+D8S1 loaded after a host shutdown with AC connected. Both Gen3 x8 endpoints enumerated. Both cages asserted LPMode and neither receiver locked. D8S2 request tables have been checked offline. Automatic initialization awaits hardware testing. The build instructions and one-hour result below cover D8.
+
 ## 中文
 
 ### 为什么做这个项目
@@ -95,9 +101,9 @@ python d8/build.py D:/d8test --start synth
 ### 验证结果与边界
 
 - **独立光测，2026-12-15。** 同一张 SN1000 的 QSFP1 和 QSFP2 各装一只 **Finisar FTLC9559REPM**，用一根**康宁（Corning）OM4 12 芯 MPO 跳线**直连。两个方向同时满载至少 3604.983 秒。每方向发送和对端校验均为 5,500,000,000 帧，FCS 错误、FEC 纠正及不可纠正码字均为零。长测前模块已经初始化，固化后另做了启动和短测。
-- **主机只读检查，2026-12-16。** 两端均协商为 Gen3 x8。同期光口观测窗口内两路均未取得 PCS 锁定。P10 / D8S1 正在调查冷启动差异。Gen4 上机、Windows 网络接口、实机 DMA 和虚拟机直通尚未验证。
+- **主机只读检查，2026-12-16。** 两端均协商为 Gen3 x8。同期光口观测窗口内两路均未取得 PCS 锁定。[P10 / D8S1](d8s1/) 的七笔板管回复均通过校验，两个模块的 LPMode 请求都为高。Gen4 上机、Windows 网络接口、实机 DMA 和虚拟机直通尚未验证。
 - **实现边界。** 原 R4 使用 0.85 V 器件模型，WNS +0.023 ns、WHS +0.004 ns。仍有 18 项 Critical CDC 需要复核，另有外部复位、GPIO 和 UART 的 I/O 延迟假设。时序余量较小，其他工具版本和实现结果需单独检查。
-- **本次公开版复核。** 从干净检出创建了工程，84 项源码、约束和 IP 引用与原工程一致。用新生成的 CDC 和交叉开关网表通过了双端点仿真。原 R4 的布线、bit 和 LTX 通过公开检查脚本复核。未从公开检出重新完成全程综合、布线和 bit 生成。下方实测数据来自原 R4。
+- **本次公开版复核。** 从干净检出创建了工程，84 项源码、约束和 IP 引用与原工程一致。用新生成的 CDC 和交叉开关网表通过了双端点仿真。原 R4 的布线、bit 和 LTX 通过公开检查脚本复核。未从公开检出重新完成全程综合、布线和 bit 生成。双口满载一小时的数据来自原 R4。
 
 ## English
 
@@ -166,9 +172,9 @@ The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n
 ### What has been verified
 
 - **Standalone optics, 15 December 2026.** I fitted one **Finisar FTLC9559REPM** transceiver in each port of the same SN1000 and connected QSFP1 directly to QSFP2 with a **Corning OM4 12-fiber MPO patch cable**. Both directions sustained simultaneous load for at least 3604.983 seconds. Each receiver verified 5.5 billion frames with zero FCS errors, corrected FEC codewords or uncorrectable codewords. The modules had already been initialized. Flash boot and a shorter test were checked separately.
-- **Read-only host test, 16 December 2026.** Both endpoints negotiated Gen3 x8. Neither optical port achieved PCS lock during the subsequent observation window. P10 / D8S1 investigates cold-start behavior. Gen4 negotiation, physical host DMA throughput, a Windows network interface and VM passthrough remain unverified.
+- **Read-only host test, 16 December 2026.** Both endpoints negotiated Gen3 x8. Neither optical port achieved PCS lock during the subsequent observation window. [P10 / D8S1](d8s1/) confirmed LPMode high on both cages through seven verified controller replies. Gen4 negotiation, physical host DMA throughput, a Windows network interface and VM passthrough remain unverified.
 - **Timing limits.** The original R4 run used the 0.85 V device model, with +0.023 ns setup and +0.004 ns hold slack. Review 18 Critical CDC findings and external reset, GPIO and UART timing assumptions. Recheck timing for every implementation.
-- **Public rebuild coverage.** A clean checkout produced the Vivado project with the same 84 source, constraint and IP references. The dual-endpoint simulation passed with freshly generated CDC and crossbar netlists. The public checks also passed on the original routed R4 reports, bitstream and probes. A complete new synthesis-to-bitstream run from this checkout remains unverified. Hardware results below belong to the original R4 run.
+- **Public rebuild coverage.** A clean checkout produced the Vivado project with the same 84 source, constraint and IP references. The dual-endpoint simulation passed with freshly generated CDC and crossbar netlists. The public checks also passed on the original routed R4 reports, bitstream and probes. A complete new synthesis-to-bitstream run from this checkout remains unverified. The optical endurance data comes from the original R4 run.
 
 ## 开发历程 · Development timeline
 
@@ -178,7 +184,8 @@ The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n
 | 2026-12-13 | [整帧转发与光测](optics/) · Store-and-forward, optical test engine and [offline Windows QDMA tests](host/qdma_abi/) |
 | 2026-12-14 | [C3 / P5](c3/) · 双 PF 离线实现 / dual-PF implementation, offline only |
 | 2026-12-15 | [D8 / P9 R4](d8/) · 双口一小时长测 / standalone endurance, Flash boot and smoke test |
-| 2026-12-16 | [双端点上机](d8/results/host-links.txt) · Windows enumeration and P10 cold-start investigation |
+| 2026-12-16 | [双端点上机](d8/results/host-links.txt) · Windows enumeration and read-only diagnostics |
+| 2026-12-16 | [D8S1 / P10](d8s1/) · FPGA Flash 回读、自动启动与低功耗请求 / Flash readback, automatic boot and LPMode observations |
 
 ## 复现实验 · Reproduce the tests
 
