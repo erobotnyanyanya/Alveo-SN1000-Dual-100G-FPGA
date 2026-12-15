@@ -106,6 +106,10 @@ The netlist retained both host QDMAs and both CMACs. Vivado estimated 734 LUTs a
 
 On hardware I'll check the pin levels first, then PCS lock and FEC alignment at idle. Once both links are stable I'll start traffic and compare the counters.
 
+## 16 December · Incremental implementation
+
+Design linking and physical mapping checks passed. The new controller diagnostic window uses the 50 MHz clock. After `opt_design`, Vivado started importing the routed D8S1 checkpoint as a placement and routing reference. D8S2 needs its own post-route timing report.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

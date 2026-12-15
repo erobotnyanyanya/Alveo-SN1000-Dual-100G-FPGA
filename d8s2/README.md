@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**顶层综合和网表检查通过，正在布局布线。** 时序报告还没出来，这版也还没上板。
+**Vivado 已跑完 `opt_design`。** 正在读入 D8S1 的布线结果，给这次增量布局布线做参考。D8S2 的布线后时序还没出来，这版也还没上板。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
@@ -12,7 +12,7 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–7 结果 |
+| 检查 | 阶段 2–8 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -21,7 +21,8 @@
 | 报文级控制器仿真 | 23 组全部通过 |
 | 管脚与封装 | 88 项检查全部通过 |
 | 只读观测工具 | 7 组协议回放通过，已核对收发两个方向的字序和 32 位计数器回绕处理 |
-| Vivado 构建 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
+| 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
+| 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
 | 上电后模块状态、PCS、FEC 及流量 | 待实卡验证 |
 
 ### 引脚电平、链路锁定和实际收包分开看
@@ -56,7 +57,7 @@
 
 ## English
 
-**Stage 7 · Synthesis and netlist checks passed. Place and route is underway. Timing and hardware tests are pending.**
+**Stage 8 · Vivado completed `opt_design`.** Design linking and physical mapping checks passed. The new controller diagnostic interface runs at 50 MHz. Vivado is importing the routed D8S1 checkpoint as a reference for incremental placement and routing. D8S2 post-route timing and hardware results are pending.
 
 D8S1 observed LPMode high on both cages with modules present and reset released. D8S2 tests whether checking each module and releasing the requests at startup allows PCS lock and FEC alignment to return.
 
