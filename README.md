@@ -1,6 +1,6 @@
 # Alveo SN1000 · Dual 100GbE FPGA
 
-[中文](#中文) · [English](#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
+[中文](#中文) · [English](#english) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
 Independent AMD Alveo SN1000 / U45N bring-up project. The D8 design pairs two 100GbE ports with two PCIe x8 endpoints. It also includes an FPGA traffic generator for testing the optical links without a host driver.
 
@@ -12,6 +12,8 @@ Independent AMD Alveo SN1000 / U45N bring-up project. The D8 design pairs two 10
 
 ### 为什么做这个项目
 
+最初调研时，公开资料里很难找到同时列出工程版本、接线、双向持续时间和逐端丢包统计的 SN1000 实测。这个项目想把这些条件和源码一起留下，让别人能在自己的卡上复查结果。
+
 最初的问题很具体。一张 SN1000 上有两个 100G 光口，如果先不依赖 Arm 软件和主机驱动，能否单靠 FPGA 把两条链路跑起来，并且知道每一帧去了哪里？
 
 开发从整帧缓存转发开始，先在仿真里检查跨时钟传输、背压和坏帧丢弃。接着在 FPGA 内加入可计数的发包器和校验器，用一根 OM4 光纤连接两个端口。这样在操作系统还没有网卡驱动时，也能分别观察 PCS 锁定、FEC、FCS 和帧内容。
@@ -19,6 +21,8 @@ Independent AMD Alveo SN1000 / U45N bring-up project. The D8 design pairs two 10
 第二个目标是让主机分别使用两个端口。早期 C3 试验采用双 PF，D8 改为两条独立的 PCIe x8 路径，每条路径有自己的 QDMA、队列和端口。最终希望在 Windows 上完成可复现的双口收发测试，并能把光路、FPGA 数据通路和主机驱动的问题分开定位。
 
 这是独立开发项目。部分设计基于 [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) 和 [Taxi](https://github.com/fpganinja/taxi)。这里的 D8 是项目版本名，P9 是源码快照，R4 是实测采用的实现版本。
+
+**[阅读完整开发实录](docs/development/)**　为什么 2,048 帧全对仍要换模块？半小时长测通过后为什么还要改 RTL？从双 PF 走到双 x8，解决了哪些问题？
 
 ### D8 怎么连接
 
@@ -71,11 +75,15 @@ python d8/build.py D:/d8test --start synth
 
 ### Motivation and design goals
 
+The initial survey turned up few SN1000 reports that tied a specific source revision and cabling setup to simultaneous load duration and per-port loss counts. Publishing the code alongside those conditions lets another board owner repeat the experiment.
+
 Can both 100GbE ports on an SN1000 carry sustained traffic before a host driver exists? The first experiments used a store-and-forward datapath to test clock crossings, backpressure and corrupt-frame handling. An FPGA packet generator and checker then made it possible to connect the two ports with an OM4 cable and measure frame integrity, PCS lock, FEC and FCS directly.
 
 The second goal is to expose each port independently to Windows. C3 explored a dual-PF design. D8 gives each port a separate PCIe x8 endpoint, QDMA instance and local queue. The longer-term goal is repeatable host transmit and receive tests that isolate optical, FPGA and driver failures.
 
 D8 identifies the design, P9 the source snapshot and R4 the implementation used on hardware. This independent project builds on Xilinx OpenNIC Shell and Taxi. See [upstream sources and licensing](NOTICE.md).
+
+**[Read the engineering diary](docs/development/#english)** for the lane that needed constant correction despite perfect frame counts, the 32-bit limit that forced an RTL change, and the move from two PFs to two x8 endpoints.
 
 ### Architecture
 
