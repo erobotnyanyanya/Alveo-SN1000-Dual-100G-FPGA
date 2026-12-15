@@ -1,4 +1,3 @@
-// Modified for the SN1000 D8 independent single-PF endpoints, 2026-12-15.
 // *************************************************************************
 //
 // Copyright 2020 Xilinx, Inc.

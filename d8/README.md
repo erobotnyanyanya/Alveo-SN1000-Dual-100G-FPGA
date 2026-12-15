@@ -1,13 +1,13 @@
 # D8 / P9 R4 · Dual PCIe endpoints
 
-Each endpoint has its own PF0, QID 0 and 512-bit AXI stream at 250 MHz. The optical engine runs independently. This source selection requires the surrounding shell and generated IP for integration.
+Each endpoint has its own PF0, QID 0 and 512-bit AXI stream at 250 MHz. The optical engine runs independently. Start with the [build instructions](../README.md#build-d8). The [build script](build.py) stages the shell, fetches two upstream inputs and generates the required IP.
 
 | Module | Role |
 |---|---|
-| [d8_endpoint](d8_endpoint.sv) | Local endpoint and control path |
-| [d8_qdma](d8_qdma.sv) | QDMA integration |
-| [d8_c2h](d8_c2h.sv) | Single-queue card-to-host path |
-| [d8_path_epoch](d8_path_epoch.sv) | Per-link reset and drain accounting |
+| [d8_endpoint](p9/src/utility/d8_endpoint.sv) | Local endpoint and control path |
+| [d8_qdma](p9/src/utility/d8_qdma.sv) | QDMA integration |
+| [d8_c2h](p9/src/utility/d8_c2h.sv) | Single-queue card-to-host path |
+| [d8_path_epoch](p9/src/utility/d8_path_epoch.sv) | Per-link reset and drain accounting |
 
 The endpoint, QDMA and C2H files contain modifications to [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) for the D8 split-endpoint design.
 

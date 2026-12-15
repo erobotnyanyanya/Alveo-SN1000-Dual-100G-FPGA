@@ -8,8 +8,8 @@ deps = [taxi / p for p in (
     'axis/rtl/taxi_axis_if.sv', 'sync/rtl/taxi_sync_reset.sv',
     'sync/rtl/taxi_sync_signal.sv', 'axis/rtl/taxi_axis_async_fifo.sv',
     'axis/rtl/taxi_axis_pad.sv')]
-sources = [f for folder in ('optics/rtl', 'optics/tb', 'c3', 'd8')
-           for f in sorted((root / folder).glob('*.sv'))]
+sources = [f for folder in ('optics/rtl', 'optics/tb', 'c3', 'd8/p9/src/utility')
+           for f in sorted((root / folder).glob('d8_*.sv' if folder.endswith('utility') else '*.sv'))]
 ext = '.bat' if sys.platform == 'win32' else ''
 with tempfile.TemporaryDirectory() as work:
     def run(tool, *args):

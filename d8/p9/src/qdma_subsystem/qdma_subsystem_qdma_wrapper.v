@@ -1,4 +1,3 @@
-// Modified for the SN1000 D8 independent single-PF endpoints, 2026-12-15.
 // *************************************************************************
 //
 // Copyright 2020 Xilinx, Inc.
@@ -20,136 +19,146 @@
 // data path running at 250MHz, and the other for the AXI-Lite register
 // interface running at 125MHz.
 `timescale 1ns/1ps
-// D8 adaptation for two independent Gen4 x8 cores, single PF on each.
-`default_nettype none
-module d8_qdma #(
-  parameter integer PORT = 0
+`include "open_nic_shell_macros.vh"
+module qdma_subsystem_qdma_wrapper #(
+  parameter integer QDMA_ID = 0
 ) (
-  input wire   [7:0]  pcie_rxp,
-  input wire   [7:0]  pcie_rxn,
-  output wire  [7:0]  pcie_txp,
-  output wire  [7:0]  pcie_txn,
+  input   [15:0] pcie_rxp,
+  input   [15:0] pcie_rxn,
+  output  [15:0] pcie_txp,
+  output  [15:0] pcie_txn,
 
-  output wire         m_axil_awvalid,
-  output wire  [31:0] m_axil_awaddr,
-  input wire          m_axil_awready,
-  output wire         m_axil_wvalid,
-  output wire  [31:0] m_axil_wdata,
-  input wire          m_axil_wready,
-  input wire          m_axil_bvalid,
-  input wire    [1:0] m_axil_bresp,
-  output wire         m_axil_bready,
-  output wire         m_axil_arvalid,
-  output wire  [31:0] m_axil_araddr,
-  input wire          m_axil_arready,
-  input wire          m_axil_rvalid,
-  input wire   [31:0] m_axil_rdata,
-  input wire    [1:0] m_axil_rresp,
-  output wire         m_axil_rready,
+  output         m_axil_awvalid,
+  output  [31:0] m_axil_awaddr,
+  input          m_axil_awready,
+  output         m_axil_wvalid,
+  output  [31:0] m_axil_wdata,
+  input          m_axil_wready,
+  input          m_axil_bvalid,
+  input    [1:0] m_axil_bresp,
+  output         m_axil_bready,
+  output         m_axil_arvalid,
+  output  [31:0] m_axil_araddr,
+  input          m_axil_arready,
+  input          m_axil_rvalid,
+  input   [31:0] m_axil_rdata,
+  input    [1:0] m_axil_rresp,
+  output         m_axil_rready,
 
-  output wire         m_axis_h2c_tvalid,
-  output wire [511:0] m_axis_h2c_tdata,
-  output wire  [31:0] m_axis_h2c_tcrc,
-  output wire         m_axis_h2c_tlast,
-  output wire  [10:0] m_axis_h2c_tuser_qid,
-  output wire   [2:0] m_axis_h2c_tuser_port_id,
-  output wire         m_axis_h2c_tuser_err,
-  output wire  [31:0] m_axis_h2c_tuser_mdata,
-  output wire   [5:0] m_axis_h2c_tuser_mty,
-  output wire         m_axis_h2c_tuser_zero_byte,
-  input wire          m_axis_h2c_tready,
+  output         m_axis_h2c_tvalid,
+  output [511:0] m_axis_h2c_tdata,
+  output  [31:0] m_axis_h2c_tcrc,
+  output         m_axis_h2c_tlast,
+  output  [10:0] m_axis_h2c_tuser_qid,
+  output   [2:0] m_axis_h2c_tuser_port_id,
+  output         m_axis_h2c_tuser_err,
+  output  [31:0] m_axis_h2c_tuser_mdata,
+  output   [5:0] m_axis_h2c_tuser_mty,
+  output         m_axis_h2c_tuser_zero_byte,
+  input          m_axis_h2c_tready,
 
-  input wire          s_axis_c2h_tvalid,
-  input wire  [511:0] s_axis_c2h_tdata,
-  input wire   [31:0] s_axis_c2h_tcrc,
-  input wire          s_axis_c2h_tlast,
-  input wire          s_axis_c2h_ctrl_marker,
-  input wire    [2:0] s_axis_c2h_ctrl_port_id,
-  input wire    [6:0] s_axis_c2h_ctrl_ecc,
-  input wire   [15:0] s_axis_c2h_ctrl_len,
-  input wire   [10:0] s_axis_c2h_ctrl_qid,
-  input wire          s_axis_c2h_ctrl_has_cmpt,
-  input wire    [5:0] s_axis_c2h_mty,
-  output wire         s_axis_c2h_tready,
+  input          s_axis_c2h_tvalid,
+  input  [511:0] s_axis_c2h_tdata,
+  input   [31:0] s_axis_c2h_tcrc,
+  input          s_axis_c2h_tlast,
+  input          s_axis_c2h_ctrl_marker,
+  input    [2:0] s_axis_c2h_ctrl_port_id,
+  input    [6:0] s_axis_c2h_ctrl_ecc,
+  input   [15:0] s_axis_c2h_ctrl_len,
+  input   [10:0] s_axis_c2h_ctrl_qid,
+  input          s_axis_c2h_ctrl_has_cmpt,
+  input    [5:0] s_axis_c2h_mty,
+  output         s_axis_c2h_tready,
 
-  input wire          s_axis_cpl_tvalid,
-  input wire  [511:0] s_axis_cpl_tdata,
-  input wire    [1:0] s_axis_cpl_size,
-  input wire   [15:0] s_axis_cpl_dpar,
-  input wire   [10:0] s_axis_cpl_ctrl_qid,
-  input wire    [1:0] s_axis_cpl_ctrl_cmpt_type,
-  input wire   [15:0] s_axis_cpl_ctrl_wait_pld_pkt_id,
-  input wire    [2:0] s_axis_cpl_ctrl_port_id,
-  input wire          s_axis_cpl_ctrl_marker,
-  input wire          s_axis_cpl_ctrl_user_trig,
-  input wire    [2:0] s_axis_cpl_ctrl_col_idx,
-  input wire    [2:0] s_axis_cpl_ctrl_err_idx,
-  input wire          s_axis_cpl_ctrl_no_wrb_marker,
-  output wire         s_axis_cpl_tready,
+  input          s_axis_cpl_tvalid,
+  input  [511:0] s_axis_cpl_tdata,
+  input    [1:0] s_axis_cpl_size,
+  input   [15:0] s_axis_cpl_dpar,
+  input   [10:0] s_axis_cpl_ctrl_qid,
+  input    [1:0] s_axis_cpl_ctrl_cmpt_type,
+  input   [15:0] s_axis_cpl_ctrl_wait_pld_pkt_id,
+  input    [2:0] s_axis_cpl_ctrl_port_id,
+  input          s_axis_cpl_ctrl_marker,
+  input          s_axis_cpl_ctrl_user_trig,
+  input    [2:0] s_axis_cpl_ctrl_col_idx,
+  input    [2:0] s_axis_cpl_ctrl_err_idx,
+  input          s_axis_cpl_ctrl_no_wrb_marker,
+  output         s_axis_cpl_tready,
 
-  output wire         h2c_byp_out_vld,
-  output wire [255:0] h2c_byp_out_dsc,
-  output wire         h2c_byp_out_st_mm,
-  output wire   [1:0] h2c_byp_out_dsc_sz,
-  output wire  [10:0] h2c_byp_out_qid,
-  output wire         h2c_byp_out_error,
-  output wire   [7:0] h2c_byp_out_func,
-  output wire  [15:0] h2c_byp_out_cidx,
-  output wire   [2:0] h2c_byp_out_port_id,
-  output wire   [3:0] h2c_byp_out_fmt,
-  input wire          h2c_byp_out_rdy,
+  output         h2c_byp_out_vld,
+  output [255:0] h2c_byp_out_dsc,
+  output         h2c_byp_out_st_mm,
+  output   [1:0] h2c_byp_out_dsc_sz,
+  output  [10:0] h2c_byp_out_qid,
+  output         h2c_byp_out_error,
+  output   [7:0] h2c_byp_out_func,
+  output  [15:0] h2c_byp_out_cidx,
+  output   [2:0] h2c_byp_out_port_id,
+  output   [3:0] h2c_byp_out_fmt,
+  input          h2c_byp_out_rdy,
 
-  input wire          h2c_byp_in_st_vld,
-  input wire   [63:0] h2c_byp_in_st_addr,
-  input wire   [15:0] h2c_byp_in_st_len,
-  input wire          h2c_byp_in_st_eop,
-  input wire          h2c_byp_in_st_sop,
-  input wire          h2c_byp_in_st_mrkr_req,
-  input wire    [2:0] h2c_byp_in_st_port_id,
-  input wire          h2c_byp_in_st_sdi,
-  input wire   [10:0] h2c_byp_in_st_qid,
-  input wire          h2c_byp_in_st_error,
-  input wire    [7:0] h2c_byp_in_st_func,
-  input wire   [15:0] h2c_byp_in_st_cidx,
-  input wire          h2c_byp_in_st_no_dma,
-  output wire         h2c_byp_in_st_rdy,
+  input          h2c_byp_in_st_vld,
+  input   [63:0] h2c_byp_in_st_addr,
+  input   [15:0] h2c_byp_in_st_len,
+  input          h2c_byp_in_st_eop,
+  input          h2c_byp_in_st_sop,
+  input          h2c_byp_in_st_mrkr_req,
+  input    [2:0] h2c_byp_in_st_port_id,
+  input          h2c_byp_in_st_sdi,
+  input   [10:0] h2c_byp_in_st_qid,
+  input          h2c_byp_in_st_error,
+  input    [7:0] h2c_byp_in_st_func,
+  input   [15:0] h2c_byp_in_st_cidx,
+  input          h2c_byp_in_st_no_dma,
+  output         h2c_byp_in_st_rdy,
 
-  output wire         c2h_byp_out_vld,
-  output wire [255:0] c2h_byp_out_dsc,
-  output wire         c2h_byp_out_st_mm,
-  output wire  [10:0] c2h_byp_out_qid,
-  output wire   [1:0] c2h_byp_out_dsc_sz,
-  output wire         c2h_byp_out_error,
-  output wire   [7:0] c2h_byp_out_func,
-  output wire  [15:0] c2h_byp_out_cidx,
-  output wire   [2:0] c2h_byp_out_port_id,
-  output wire   [3:0] c2h_byp_out_fmt,
-  output wire   [6:0] c2h_byp_out_pfch_tag,
-  input wire          c2h_byp_out_rdy,
+  output         c2h_byp_out_vld,
+  output [255:0] c2h_byp_out_dsc,
+  output         c2h_byp_out_st_mm,
+  output  [10:0] c2h_byp_out_qid,
+  output   [1:0] c2h_byp_out_dsc_sz,
+  output         c2h_byp_out_error,
+  output   [7:0] c2h_byp_out_func,
+  output  [15:0] c2h_byp_out_cidx,
+  output   [2:0] c2h_byp_out_port_id,
+  output   [3:0] c2h_byp_out_fmt,
+  output   [6:0] c2h_byp_out_pfch_tag,
+  input          c2h_byp_out_rdy,
 
-  input wire          c2h_byp_in_st_csh_vld,
-  input wire   [63:0] c2h_byp_in_st_csh_addr,
-  input wire    [2:0] c2h_byp_in_st_csh_port_id,
-  input wire   [10:0] c2h_byp_in_st_csh_qid,
-  input wire          c2h_byp_in_st_csh_error,
-  input wire    [7:0] c2h_byp_in_st_csh_func,
-  input wire    [6:0] c2h_byp_in_st_csh_pfch_tag,
-  output wire         c2h_byp_in_st_csh_rdy,
+  input          c2h_byp_in_st_csh_vld,
+  input   [63:0] c2h_byp_in_st_csh_addr,
+  input    [2:0] c2h_byp_in_st_csh_port_id,
+  input   [10:0] c2h_byp_in_st_csh_qid,
+  input          c2h_byp_in_st_csh_error,
+  input    [7:0] c2h_byp_in_st_csh_func,
+  input    [6:0] c2h_byp_in_st_csh_pfch_tag,
+  output         c2h_byp_in_st_csh_rdy,
 
-  input wire          pcie_refclk,
-  input wire          pcie_refclk_gt,
-  input wire          pcie_rstn,
+  input          pcie_refclk,
+  input          pcie_refclk_gt,
+  input          pcie_rstn,
 
-  output wire         user_lnk_up,
-  output wire         phy_ready,
-  input wire          soft_reset_n,
+  output         user_lnk_up,
+  output         phy_ready,
+  input          soft_reset_n,
 
-  output wire         axis_aclk,
-  output wire         axil_aclk,
+  output         axis_aclk,
+  output         axil_aclk,
 
-  output wire         c2h_fault,
-  output wire         c4_axis_hw_rstn,
-  output wire         aresetn
+// For AU55N, AU55C, AU50, and AU280, we generate 100MHz reference clock which is needed when HBM IP is instantiated 
+// in user-defined logic.
+`ifdef __au55n__
+  output         ref_clk_100mhz,
+`elsif __au55c__
+  output         ref_clk_100mhz,
+`elsif __au50__
+  output         ref_clk_100mhz,
+`elsif __au280__
+  output         ref_clk_100mhz,
+`endif
+
+  output         c4_axis_hw_rstn,
+  output         aresetn
 );
 
   // 250MHz clock generated by QDMA IP
@@ -210,60 +219,38 @@ module d8_qdma #(
   assign c4_axis_hw_rstn = aresetn_250mhz;
   assign axis_aclk = aclk_250mhz;
 
-  // Each endpoint owns a divide-by-two with async assert and synchronous
-  // release on its local stream clock. No sibling clock or MMCM lock needed.
-  wire divider_clear;
-  xpm_cdc_async_rst #(.DEST_SYNC_FF(4),.RST_ACTIVE_HIGH(1),.INIT_SYNC_FF(1))
-    divider_reset (.src_arst(!aresetn_250mhz || !pcie_rstn),
-                   .dest_clk(axis_aclk),.dest_arst(divider_clear));
-  BUFGCE_DIV #(.BUFGCE_DIVIDE(2),.SIM_DEVICE("ULTRASCALE_PLUS")) clk_div_inst (
-    .I(axis_aclk), .CLR(divider_clear), .CE(1'b1), .O(axil_aclk));
+  // Generate 125MHz 'axil_aclk' and 100MHz 'ref_clk_100mhz'.
+  qdma_subsystem_clk_div clk_div_inst (
+    .clk_in1  (axis_aclk),
+    .clk_out1 (axil_aclk),
+    .clk_out2 (ref_clk_100mhz)
+  );
 
-  // Leave time for a synchronous reset on the restarted 125 MHz side.
-  xpm_cdc_async_rst #(.DEST_SYNC_FF(8),.RST_ACTIVE_HIGH(0),.INIT_SYNC_FF(1)) axil_startup (
-    .src_arst(aresetn_250mhz && pcie_rstn),.dest_clk(axil_aclk),.dest_arst(aresetn));
-
-  // On a clock stop the old AXI CDC response can remain parked until
-  // both clocks have ticked in reset. Hold its 250 MHz side in reset
-  // through AXI-Lite startup, then suppress both directions of each
-  // handshake until internal ready and response pipelines have flushed.
-  wire bridge_rstn;
-  xpm_cdc_async_rst #(.DEST_SYNC_FF(4),.RST_ACTIVE_HIGH(0),.INIT_SYNC_FF(1))
-    bridge_reset (.src_arst(aresetn),.dest_clk(axis_aclk),.dest_arst(bridge_rstn));
-  reg [4:0] bridge_guard=0;
-  always @(posedge axis_aclk or negedge bridge_rstn) begin
-    if (!bridge_rstn) bridge_guard<=0;
-    else if (!bridge_guard[4]) bridge_guard<=bridge_guard+1'b1;
-  end
-  wire bridge_live=bridge_guard[4];
-  wire cold_awready, cold_wready, cold_bvalid, cold_arready, cold_rvalid;
-  assign qdma_axil_awready=bridge_live && cold_awready;
-  assign qdma_axil_wready =bridge_live && cold_wready;
-  assign qdma_axil_bvalid =bridge_live && cold_bvalid;
-  assign qdma_axil_arready=bridge_live && cold_arready;
-  assign qdma_axil_rvalid =bridge_live && cold_rvalid;
+  // Generate reset w.r.t. the 125MHz clock
+  xpm_cdc_async_rst #(.DEST_SYNC_FF(4),.RST_ACTIVE_HIGH(0),.INIT_SYNC_FF(1)) axil_startup (
+    .src_arst(aresetn_250mhz),.dest_clk(axil_aclk),.dest_arst(aresetn));
 
   // Convert the 250MHz QDMA output AXI-Lite interface to a 125MHz one
   qdma_subsystem_axi_cdc axi_cdc_inst (
-    .s_axi_awvalid (bridge_live && qdma_axil_awvalid),
+    .s_axi_awvalid (qdma_axil_awvalid),
     .s_axi_awaddr  (qdma_axil_awaddr),
     .s_axi_awprot  (3'b000),
-    .s_axi_awready (cold_awready),
-    .s_axi_wvalid  (bridge_live && qdma_axil_wvalid),
+    .s_axi_awready (qdma_axil_awready),
+    .s_axi_wvalid  (qdma_axil_wvalid),
     .s_axi_wdata   (c4_masked_data),
     .s_axi_wstrb   (4'hF),
-    .s_axi_wready  (cold_wready),
-    .s_axi_bvalid  (cold_bvalid),
+    .s_axi_wready  (qdma_axil_wready),
+    .s_axi_bvalid  (qdma_axil_bvalid),
     .s_axi_bresp   (qdma_axil_bresp),
-    .s_axi_bready  (bridge_live && qdma_axil_bready),
-    .s_axi_arvalid (bridge_live && qdma_axil_arvalid),
+    .s_axi_bready  (qdma_axil_bready),
+    .s_axi_arvalid (qdma_axil_arvalid),
     .s_axi_araddr  (qdma_axil_araddr),
     .s_axi_arprot  (3'b000),
-    .s_axi_arready (cold_arready),
-    .s_axi_rvalid  (cold_rvalid),
+    .s_axi_arready (qdma_axil_arready),
+    .s_axi_rvalid  (qdma_axil_rvalid),
     .s_axi_rdata   (qdma_axil_rdata),
     .s_axi_rresp   (qdma_axil_rresp),
-    .s_axi_rready  (bridge_live && qdma_axil_rready),
+    .s_axi_rready  (qdma_axil_rready),
 
     .m_axi_awvalid (m_axil_awvalid),
     .m_axi_awaddr  (m_axil_awaddr),
@@ -286,7 +273,7 @@ module d8_qdma #(
     .m_axi_rready  (m_axil_rready),
 
     .s_axi_aclk    (axis_aclk),
-    .s_axi_aresetn (bridge_rstn),
+    .s_axi_aresetn (aresetn_250mhz),
     .m_axi_aclk    (axil_aclk),
     .m_axi_aresetn (aresetn)
   );
@@ -303,16 +290,8 @@ module d8_qdma #(
   assign dsc_crdt_in_dir   = 1'b0;
   assign dsc_crdt_in_fence = 1'b0;
 
-  // Prevent a pre-reset skid word or completion from appearing at
-  // the hard IP before the synchronous FIFO reset has had clock edges.
-  wire raw_h2c_valid, raw_c2h_ready, raw_cpl_ready;
-  assign m_axis_h2c_tvalid = bridge_live && raw_h2c_valid;
-  assign s_axis_c2h_tready = bridge_live && raw_c2h_ready;
-  assign s_axis_cpl_tready = bridge_live && raw_cpl_ready;
-  wire status_valid, status_drop, status_error;
-  assign c2h_fault=status_valid && (status_drop || status_error);
-  generate if (PORT == 0) begin : lower
-    d8_host0 qdma_inst (
+  generate if (QDMA_ID == 0) begin
+    qdma_no_sriov qdma_inst (
       .pci_exp_rxp                          (pcie_rxp),
       .pci_exp_rxn                          (pcie_rxn),
       .pci_exp_txp                          (pcie_txp),
@@ -424,7 +403,7 @@ module d8_qdma #(
       .dsc_crdt_in_fence                    (dsc_crdt_in_fence),
       .dsc_crdt_in_rdy                      (dsc_crdt_in_rdy),
 
-      .m_axis_h2c_tvalid                    (raw_h2c_valid),
+      .m_axis_h2c_tvalid                    (m_axis_h2c_tvalid),
       .m_axis_h2c_tdata                     (m_axis_h2c_tdata),
       .m_axis_h2c_tcrc                      (m_axis_h2c_tcrc),
       .m_axis_h2c_tlast                     (m_axis_h2c_tlast),
@@ -434,9 +413,9 @@ module d8_qdma #(
       .m_axis_h2c_tuser_mdata               (m_axis_h2c_tuser_mdata),
       .m_axis_h2c_tuser_mty                 (m_axis_h2c_tuser_mty),
       .m_axis_h2c_tuser_zero_byte           (m_axis_h2c_tuser_zero_byte),
-      .m_axis_h2c_tready                    (bridge_live && m_axis_h2c_tready),
+      .m_axis_h2c_tready                    (m_axis_h2c_tready),
 
-      .s_axis_c2h_tvalid                    (bridge_live && s_axis_c2h_tvalid),
+      .s_axis_c2h_tvalid                    (s_axis_c2h_tvalid),
       .s_axis_c2h_tdata                     (s_axis_c2h_tdata),
       .s_axis_c2h_tcrc                      (s_axis_c2h_tcrc),
       .s_axis_c2h_tlast                     (s_axis_c2h_tlast),
@@ -447,9 +426,9 @@ module d8_qdma #(
       .s_axis_c2h_ctrl_qid                  (s_axis_c2h_ctrl_qid),
       .s_axis_c2h_ctrl_has_cmpt             (s_axis_c2h_ctrl_has_cmpt),
       .s_axis_c2h_mty                       (s_axis_c2h_mty),
-      .s_axis_c2h_tready                    (raw_c2h_ready),
+      .s_axis_c2h_tready                    (s_axis_c2h_tready),
 
-      .s_axis_c2h_cmpt_tvalid               (bridge_live && s_axis_cpl_tvalid),
+      .s_axis_c2h_cmpt_tvalid               (s_axis_cpl_tvalid),
       .s_axis_c2h_cmpt_tdata                (s_axis_cpl_tdata),
       .s_axis_c2h_cmpt_size                 (s_axis_cpl_size),
       .s_axis_c2h_cmpt_dpar                 (s_axis_cpl_dpar),
@@ -462,12 +441,12 @@ module d8_qdma #(
       .s_axis_c2h_cmpt_ctrl_col_idx         (s_axis_cpl_ctrl_col_idx),
       .s_axis_c2h_cmpt_ctrl_err_idx         (s_axis_cpl_ctrl_err_idx),
       .s_axis_c2h_cmpt_ctrl_no_wrb_marker   (s_axis_cpl_ctrl_no_wrb_marker),
-      .s_axis_c2h_cmpt_tready               (raw_cpl_ready),
+      .s_axis_c2h_cmpt_tready               (s_axis_cpl_tready),
 
-      .axis_c2h_status_drop                 (status_drop),
-      .axis_c2h_status_valid                (status_valid),
+      .axis_c2h_status_drop                 (),     // output wire axis_c2h_status_drop
+      .axis_c2h_status_valid                (),     // output wire axis_c2h_status_valid
       .axis_c2h_status_cmp                  (),     // output wire axis_c2h_status_cmp
-      .axis_c2h_status_error                (status_error),
+      .axis_c2h_status_error                (),     // output wire axis_c2h_status_error
       .axis_c2h_status_last                 (),     // output wire axis_c2h_status_last
       .axis_c2h_status_qid                  (),     // output wire [10 : 0] axis_c2h_status_qid
       .axis_c2h_dmawr_cmp                   (),     // output wire axis_c2h_dmawr_cmp
@@ -483,12 +462,12 @@ module d8_qdma #(
       .phy_ready                            (phy_ready)
     );
     end
-  else begin : upper
-    d8_host1 qdma_inst (
-      .pci_exp_rxp                          (pcie_rxp),
-      .pci_exp_rxn                          (pcie_rxn),
-      .pci_exp_txp                          (pcie_txp),
-      .pci_exp_txn                          (pcie_txn),
+  else begin
+    qdma_no_sriov_1 qdma_inst (
+      .pci_exp_rxp                          (pcie_rxp[`getvec(8, 0)]),
+      .pci_exp_rxn                          (pcie_rxn[`getvec(8, 0)]),
+      .pci_exp_txp                          (pcie_txp[`getvec(8, 0)]),
+      .pci_exp_txn                          (pcie_txn[`getvec(8, 0)]),
 
       .sys_clk                              (pcie_refclk),
       .sys_clk_gt                           (pcie_refclk_gt),
@@ -596,7 +575,7 @@ module d8_qdma #(
       .dsc_crdt_in_fence                    (dsc_crdt_in_fence),
       .dsc_crdt_in_rdy                      (dsc_crdt_in_rdy),
 
-      .m_axis_h2c_tvalid                    (raw_h2c_valid),
+      .m_axis_h2c_tvalid                    (m_axis_h2c_tvalid),
       .m_axis_h2c_tdata                     (m_axis_h2c_tdata),
       .m_axis_h2c_tcrc                      (m_axis_h2c_tcrc),
       .m_axis_h2c_tlast                     (m_axis_h2c_tlast),
@@ -606,9 +585,9 @@ module d8_qdma #(
       .m_axis_h2c_tuser_mdata               (m_axis_h2c_tuser_mdata),
       .m_axis_h2c_tuser_mty                 (m_axis_h2c_tuser_mty),
       .m_axis_h2c_tuser_zero_byte           (m_axis_h2c_tuser_zero_byte),
-      .m_axis_h2c_tready                    (bridge_live && m_axis_h2c_tready),
+      .m_axis_h2c_tready                    (m_axis_h2c_tready),
 
-      .s_axis_c2h_tvalid                    (bridge_live && s_axis_c2h_tvalid),
+      .s_axis_c2h_tvalid                    (s_axis_c2h_tvalid),
       .s_axis_c2h_tdata                     (s_axis_c2h_tdata),
       .s_axis_c2h_tcrc                      (s_axis_c2h_tcrc),
       .s_axis_c2h_tlast                     (s_axis_c2h_tlast),
@@ -619,9 +598,9 @@ module d8_qdma #(
       .s_axis_c2h_ctrl_qid                  (s_axis_c2h_ctrl_qid),
       .s_axis_c2h_ctrl_has_cmpt             (s_axis_c2h_ctrl_has_cmpt),
       .s_axis_c2h_mty                       (s_axis_c2h_mty),
-      .s_axis_c2h_tready                    (raw_c2h_ready),
+      .s_axis_c2h_tready                    (s_axis_c2h_tready),
 
-      .s_axis_c2h_cmpt_tvalid               (bridge_live && s_axis_cpl_tvalid),
+      .s_axis_c2h_cmpt_tvalid               (s_axis_cpl_tvalid),
       .s_axis_c2h_cmpt_tdata                (s_axis_cpl_tdata),
       .s_axis_c2h_cmpt_size                 (s_axis_cpl_size),
       .s_axis_c2h_cmpt_dpar                 (s_axis_cpl_dpar),
@@ -634,12 +613,12 @@ module d8_qdma #(
       .s_axis_c2h_cmpt_ctrl_col_idx         (s_axis_cpl_ctrl_col_idx),
       .s_axis_c2h_cmpt_ctrl_err_idx         (s_axis_cpl_ctrl_err_idx),
       .s_axis_c2h_cmpt_ctrl_no_wrb_marker   (s_axis_cpl_ctrl_no_wrb_marker),
-      .s_axis_c2h_cmpt_tready               (raw_cpl_ready),
+      .s_axis_c2h_cmpt_tready               (s_axis_cpl_tready),
 
-      .axis_c2h_status_drop                 (status_drop),
-      .axis_c2h_status_valid                (status_valid),
+      .axis_c2h_status_drop                 (),     // output wire axis_c2h_status_drop
+      .axis_c2h_status_valid                (),     // output wire axis_c2h_status_valid
       .axis_c2h_status_cmp                  (),     // output wire axis_c2h_status_cmp
-      .axis_c2h_status_error                (status_error),
+      .axis_c2h_status_error                (),     // output wire axis_c2h_status_error
       .axis_c2h_status_last                 (),     // output wire axis_c2h_status_last
       .axis_c2h_status_qid                  (),     // output wire [10 : 0] axis_c2h_status_qid
       .axis_c2h_dmawr_cmp                   (),     // output wire axis_c2h_dmawr_cmp
@@ -654,7 +633,6 @@ module d8_qdma #(
       .soft_reset_n                         (soft_reset_n),
       .phy_ready                            (phy_ready)
     );
-    end
+  end
   endgenerate
-endmodule
-`resetall
+endmodule: qdma_subsystem_qdma_wrapper
