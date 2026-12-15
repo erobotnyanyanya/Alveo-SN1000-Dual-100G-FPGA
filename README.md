@@ -4,9 +4,9 @@
 
 [编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
-折腾这张 SN1000，起初就想在 Windows 下把两个 100G 口都用起来。翻到 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，同一张表里，硬件规格写着 2×100G QSFP28，100GbE 却只支持 Port 1。
+我想在 Windows 下把这张 SN1000 当双口 100G 网卡用。翻到 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，同一张表里，硬件规格写着 2×100G QSFP28，100GbE 却只支持 Port 1。
 
-驱动还没写好，先拿一根光纤把两个口对接，发包、验包都交给 FPGA。换上自研固件，**两个方向同时跑满 100G，持续了一个多小时。每边发了 55 亿帧，110 亿帧逐帧校验全过。** 第二天装回主机，Windows 认出了两个 PCIe 端点，两个光口倒是一个都没锁上。
+驱动还没写好，就先拿一根光纤把卡上的两个口接起来，直接在 FPGA 里发包、验包。**两边同时跑满 100G，跑了一个多小时。每边发了 55 亿帧，110 亿帧逐帧校验全过。** 第二天装回主机，Windows 认出了两个 PCIe 端点，两个光口倒是一个都没锁上。
 
 [![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
 
@@ -14,7 +14,7 @@
 
 > **上板先量 VCCINT。** 同一张卡上读到过 0.72 V 和 0.85 V。D8 只在 0.85 V 下做过时序分析和实测。电压没确认稳在 0.85 V 之前，先别加载这版固件或打流。[板级排障记录](docs/bring-up/)
 
-## 同一张卡，两个口用的收发器还不一样
+## 两个光口，两种收发器
 
 QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM。[Taxi](https://github.com/fpganinja/taxi) 的 AU45N 示例开了 QSFP1。第二个口没法照抄，连收发器原语、复位和校准流程都不同。最后参考 [OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) 的双 CMAC 结构，两边的时钟和复位分开处理。每条 lane 跑 25.78125 Gb/s NRZ，两个 CMAC 各用一路 322.265625 MHz 时钟。
 
@@ -38,7 +38,7 @@ QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM。[Taxi](https://github.com/fpganinja/
 
 [原厂给的两种接法](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)是 Gen3 x16 和单路 Gen4 x8。扣掉线路编码开销，单向都只有约 126 Gb/s。两个光口一起往主机送数据，一条链路吃不下。
 
-Gen4 x8 只占半个插槽，剩下八条 lane 正好给另一个口。于是把 `X0Y0` 和 `X0Y1` 两个 PCIe 硬核都用上，每个光口各接一套 QDMA。两路都能协商到 Gen4 x8 的话，单向理论带宽合计约 252 Gb/s。[拆分方案与带宽计算](docs/pcie/)
+我当时想，Gen4 x8 只占半个插槽，剩下八条 lane 正好给另一个口。于是把 `X0Y0` 和 `X0Y1` 两个 PCIe 硬核都用上，每个光口各接一套 QDMA。两路都能协商到 Gen4 x8 的话，单向理论带宽合计约 252 Gb/s。[拆分方案与带宽计算](docs/pcie/)
 
 第一次开机，Windows 只认出一个设备。进 BIOS 把对应插槽拆成 `x8+x8`，重启后[两个端点都出来了](d8/results/host-links.txt)。还有个容易接反的地方，逻辑口 0 对应挡板上的 QSFP2。
 

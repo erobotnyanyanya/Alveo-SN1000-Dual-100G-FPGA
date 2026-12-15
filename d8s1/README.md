@@ -55,7 +55,7 @@
 
 ## English
 
-**D8S1 loaded automatically on this boot. Both PCIe endpoints enumerated, while neither optical receiver achieved block lock.** Seven verified controller replies showed LPMode asserted on both cages. Whether releasing the requests restores the links remains an open question.
+**D8S1 booted from flash and both PCIe endpoints enumerated. Neither optical receiver achieved block lock.** Seven valid replies from the board controller pointed to a useful lead. Both LPMode pins were high. The next test is to drive them low and watch for block lock.
 
 ### What changed
 
@@ -63,7 +63,7 @@ Before the D8 endurance run, both modules had already received requests to leave
 
 Of the [100 public D8 inputs](../d8/p9/manifest.json), 98 match P10 by SHA-256. This directory contains the other two source files. [Management RTL](src/d8_management.sv) retains SysMon and the 50 MHz clock, adding an independent JTAG AXI window for five fixed queries. It stays idle at power-up and cannot write module GPIOs or release LPMode. [Configuration Tcl](script/n6_config.tcl) changes the JTAG USERCODE to 0x44385331. The host ABI and timestamp are unchanged, so BAR2 alone cannot distinguish D8S1 from D8.
 
-This is a source delta with sanitized results. The main build command still targets D8. D8S1 had a separate implementation and verification flow. Direct substitution would fail the D8 digest and identity checks.
+The build command in the main README targets D8. I built and verified D8S1 separately. Copying these two files into the D8 source tree will trip the file hash and design ID checks.
 
 ### Boot and link observations
 

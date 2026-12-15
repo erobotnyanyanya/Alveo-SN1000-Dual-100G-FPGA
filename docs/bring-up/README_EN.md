@@ -1,8 +1,8 @@
-# SN1000 board bring-up and the two VCCINT readings
+# SN1000 bring-up notes · Tracking down a 0.72 V core rail
 
 [中文](README.md) · [Project home](../../README_EN.md) · [Development log](../development/README_EN.md) · [D8 project](../../d8/) · [Implementation report](../../d8/results/implementation.txt)
 
-**Check VCCINT before loading D8.** I tested this build at 0.85 V only. If the rail is near 0.72 V or the reading is unreliable, hold off on programming the FPGA, running DMA or loading both ports. Vivado has a 0.72 V device model, but this route was timed at 0.85 V.
+**Measure VCCINT before loading D8.** The only operating point tested for this build is 0.85 V. If you see 0.72 V or can’t get a reliable reading, leave D8 unloaded and hold off on DMA and dual-port stress tests.
 
 ## DS12 went out with VCCINT still at 0.721 V
 
@@ -22,7 +22,7 @@ These are individual measurements on one card in 2026. All times are JST. The tr
 | Dec 13, 14:36 and 14:40 | Two checks after a card restart, about four minutes apart | Nineteen readings of 0.850 V and one of 0.853 V |
 | Dec 15 | D8 standalone endurance run | [725 samples](../../d8/results/endurance_verified.txt) at 0.847–0.853 V |
 
-A host power cycle left the rail low. A later card restart on a standalone carrier coincided with a return to 0.85 V. Both levels also appeared on the standalone carrier. These observations do not establish a reliable restart procedure. The recovery involved no board controller update, regulator adjustment or FPGA Flash rewrite.
+Removing AC power from the host on 12 December left the rail at 0.72 V. The next day, a restart on the standalone carrier brought it back to 0.85 V. I hadn’t touched the regulator, the controller firmware or the FPGA flash. I’ve seen both voltages on that carrier, and I can’t reliably reproduce the transition by restarting the card.
 
 ## Cross-checking SysMon against the controller
 
@@ -30,9 +30,9 @@ A host power cycle left the rail low. A later card restart on a standalone carri
 2. **Measure before loading the diagnostic.** In both the high and low captures, the voltage stayed in its original range across the SCW1 load. The first five management requests matched, yet the first valid voltage replies already differed. That moved the investigation earlier in startup.
 3. **Line up the timestamps.** The LED going out, telemetry returning and the rail recovering happened at different times. Both 12 V inputs had similar steady-state readings. A synchronized trace from power-off through startup is still missing, so the roles of auxiliary power detection, the debug adapter and controller initialization remain unresolved.
 
-## Retiming the same routed checkpoint at 0.72 V
+## Timing analysis at 0.85 V and 0.72 V
 
-I used Vivado 2026.2 to reanalyze **one routed checkpoint from the earlier OpenNIC experiment**. Placement, routing and the physical supply were unchanged.
+To see how much the voltage choice mattered, I opened a routed checkpoint from the earlier OpenNIC build in Vivado 2026.2 and ran timing analysis twice. Only the device model changed. Both runs used the same placement and routing, and neither changed the supply voltage on the card.
 
 | Device model | Worst setup slack | Failing setup endpoints | Worst hold slack | Failing hold endpoints |
 |---|---:|---:|---:|---:|
@@ -57,7 +57,7 @@ For the next capture I want power, telemetry and configuration events on the sam
 
 ## Board controller versions and recovery options
 
-**I have not flashed the board controller.** D8 was written to FPGA configuration Flash. The 40 MiB pre-write backup covers that FPGA Flash region only. It cannot restore controller firmware or configuration.
+**The board controller still runs its original firmware.** The 40 MiB backup I made before programming D8 covers only the FPGA configuration flash. It can’t restore the board controller or its settings.
 
 I inspected two historical SN1022 1.1.1.1021 bundles offline, one for Gen3 x16 and one for single Gen4 x8. Their controller application regions matched byte for byte and carried version 3.0.10.1000. The initial board information reply showed 3.0.5. A later [D8S1 query](../../d8s1/#english) confirmed the full version as 3.0.5.1000. The archive checksums matched, but vendor authentication and compatibility with this revision remain unverified.
 

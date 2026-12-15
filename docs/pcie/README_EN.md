@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Project home](../../README_EN.md) · [Development log](../development/README_EN.md) · [Top-level RTL](../../d8/p9/src/open_nic_shell.sv) · [Host link status](../../d8/results/host-links.txt)
 
-The first design put two PFs on one QDMA instance. They shared a Gen3 x16 link with about 126 Gb/s available in each direction. Receiving two 100G streams into host memory needs 200 Gb/s in one direction.
+Two physical functions gave the driver a way to select a port, but both PFs still shared one QDMA instance and one Gen3 x16 link. That link carries about 126 Gb/s per direction after line coding. Two 100G ports receiving into host memory need 200 Gb/s in the same direction.
 
 The other configuration in [DS989 Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) and the [AMD specifications](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) uses Gen4 x8. That leaves eight lanes unused. D8 connects those lanes to a second PCIe block and assigns one endpoint to each port.
 
@@ -35,7 +35,7 @@ One port transmitting while the other receives uses opposite PCIe directions. Si
 
 ## Host enumeration
 
-Windows initially found one device. After I enabled x8+x8 bifurcation for the slot in the BIOS and rebooted, both appeared. The [build report](../../d8/results/project.txt) gives the endpoint capabilities. The [Windows snapshot](../../d8/results/host-links.txt) records the negotiated links. PCI addresses apply to this boot only.
+If Windows only sees one endpoint, check the bifurcation setting for that specific slot. On the test machine, both devices appeared after I selected x8+x8 in the BIOS and rebooted. The [build report](../../d8/results/project.txt) gives the endpoint capabilities. The [Windows snapshot](../../d8/results/host-links.txt) records the negotiated links. PCI addresses apply to this boot only.
 
 | Address | Front panel | Capability | Negotiated |
 |---|---|---|---|

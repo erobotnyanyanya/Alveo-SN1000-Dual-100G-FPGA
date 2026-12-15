@@ -6,7 +6,7 @@
 
 早期方案在一套 QDMA 上开两个 PF，按 PF 编号选光口。两个口往主机搬数据时还得挤同一条 Gen3 x16。两个 100G 口一起收包要 200 Gb/s，这条链路单向只有约 126 Gb/s。
 
-[DS989 表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)和 [AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)还列了单路 Gen4 x8。每条 lane 快了一倍，用的 lane 却少了一半，总带宽没变。倒是空出了八条 lane。板上还有一个 PCIe 硬核能接这八条线，干脆两个都用上，一个光口分一路。
+[DS989 表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)和 [AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)还列了单路 Gen4 x8。每条 lane 快了一倍，用的 lane 却少了一半，总带宽没变。不过这回只用了半个插槽。剩下八条 lane 刚好能接到另一个 PCIe 硬核上，两个光口就能各走一路了。
 
 ## 两条 x8 接主机，另有一条 x8 留给 Arm
 

@@ -59,13 +59,13 @@
 
 **Stage 8 · Vivado completed `opt_design`.** Design linking and physical mapping checks passed. The new controller diagnostic interface runs at 50 MHz. Vivado is importing the routed D8S1 checkpoint as a reference for incremental placement and routing. D8S2 post-route timing and hardware results are pending.
 
-D8S1 observed LPMode high on both cages with modules present and reset released. D8S2 tests whether checking each module and releasing the requests at startup allows PCS lock and FEC alignment to return.
+On the last D8S1 boot, both modules were present and out of reset, but both LPMode pins were high. D8S2 adds a startup sequence to check the modules and drive LPMode low. The hardware test will track PCS lock and FEC alignment across that transition.
 
 Of the 232 inputs in the full local P9 manifest, 230 remain unchanged. The smaller public D8 manifest covers 100 inputs. This snapshot publishes the two changes. The [management RTL](src/d8_management.sv) adds an active 50 MHz startup sequencer, fixed requests and read-only GPR2 status. The intended sequence checks module identity, temperature, voltage and power controls before releasing and reading back the low-power requests. The [configuration Tcl](script/n6_config.tcl) sets the design USERCODE to 0x44385332. The two host x8 endpoints and CMAC datapaths are unchanged.
 
 The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot. Implementation, timing and physical link recovery remain unverified at this stage.
 
-### How can we tell whether a port is carrying traffic?
+### Reading the link diagnostics
 
 The read-only monitor passed seven offline protocol replay cases. Checks covered word order in both directions and 32-bit counter wraparound. Hardware tests will record three observations separately for each port.
 
@@ -77,7 +77,7 @@ The read-only monitor passed seven offline protocol replay cases. Checks covered
 
 Even if both ports lock at idle, measuring simultaneous throughput requires traffic on both ports at once.
 
-### Can both ports finish initialization after a read error on the first port?
+### UART simulation with a failed I²C read
 
 The simulation replayed historical hardware replies at 50 MHz with 434 clock cycles per UART bit. Shortened delays between operations make the elapsed time unsuitable for estimating hardware startup time.
 
@@ -87,7 +87,7 @@ The first I²C read on port one failed and succeeded on the next attempt. The se
 
 The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Vivado reported 16 IP cache hits. Both QDMAs and both CMACs survived synthesis. The startup sequencer accounts for an estimated 734 LUTs and 525 FFs. [Three constraint warnings](../docs/development/README_EN.md) need review during implementation. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. D8S2 link speeds remain unmeasured.
 
-### What happens if a write acknowledgement is lost?
+### Handling a lost write acknowledgement
 
 A missing ACK leaves the controller unable to tell whether the board manager applied the write. It therefore never retries a write automatically. The successful retry on port one above was a read. Before rollback, the controller rechecks both cages and the local pins.
 
