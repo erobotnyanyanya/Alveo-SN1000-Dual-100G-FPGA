@@ -10,7 +10,7 @@
 
 ## 两条 x8 接主机，另有一条 x8 留给 Arm
 
-[![SN1000 双口 100G 架构图，主机双 x8 与板载 Arm 预留 x8](sn1000-pcie.png)](sn1000-pcie.svg)
+[![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](sn1000-pcie.png)](sn1000-pcie.svg)
 
 图中数字对应 [顶层 PCIe 收发总线](../../d8/p9/src/open_nic_shell.sv) 的下标。实线走主机插槽，虚线是独立的板内连接。
 

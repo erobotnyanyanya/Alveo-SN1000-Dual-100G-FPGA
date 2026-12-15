@@ -6,7 +6,7 @@
 
 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) 把 SN1000 的硬件规格写成了 2×100G QSFP28，同一张表里，100GbE 却只支持 Port 1。换上自己写的 FPGA 固件，**两个光口同时跑满 100G，连续一小时，110 亿帧全部校验通过。**
 
-[![SN1000 双口 100G 架构图，主机双 x8 与板载 Arm 预留 x8](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
+[![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
 
 - **双口 100G，GTY 和 GTM 各跑一路。** 这张卡用的是 `xcu26-vsva1365-2L-e`。QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM，每路 25.78125 Gb/s NRZ。两个口各用一个 322.265625 MHz 的 CMAC，全双工收发，当前收发通路由 FPGA 直接处理。
 - **单槽双端点，PCIe 3.0 x16 → 4.0 x8 × 2。** [原厂支持 Gen3 x16 或单路 Gen4 x8](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)，扣掉线路编码开销，单向都只有约 126 Gb/s，喂不饱两个 100G 口。我把 `X0Y0` 和 `X0Y1` 两个 PCIe 硬核都用上了，BIOS 里把插槽拆成 `x8+x8`。每个口独占一路 x8 和一个 QDMA，AXI-Stream 位宽 512 位，时钟 250 MHz。两路都协商到 Gen4 x8 时，理论单向合计约 252 Gb/s。[拆分方案与带宽计算](docs/pcie/)
