@@ -126,7 +126,17 @@ The router estimated 19 ps of setup slack, up from 14 ps after placement. Hold s
 |---|---:|---:|---:|---:|
 | First pass | +0.019 ns | 0 ns | +0.004 ns | 0 ns |
 
-Vivado flagged a new issue with global clock routing guidance. The three earlier constraint warnings are still open. Once final STA finishes, I’ll reopen the routed DCP to check timing and clock routing independently. The board still runs the previous image.
+Vivado flagged a new issue with global clock routing guidance. The three earlier constraint warnings are still open. The clock warning warrants a separate check with the routed DCP reopened.
+
+## 16 December · D8S2 post-route timing
+
+Vivado routed all 508,948 routable nets without routing errors. Setup and hold slack matched the router estimates. The pulse-width check had no margin at the reported precision.
+
+| WNS | WHS | Minimum pulse-width slack | Minimum bus skew slack |
+|---:|---:|---:|---:|
+| +0.019 ns | +0.004 ns | 0.000 ns | +1.066 ns |
+
+DRC reported no errors or critical warnings. The 18 critical CDC source/destination pairs and three TIMING-7 clock pairs were all present in D8S1. The global clock routing guidance warning is still under independent review, and 371 QDMA methodology findings remain to be checked individually. The card still runs the previous image.
 
 ## Next steps
 

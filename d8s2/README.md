@@ -3,7 +3,9 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**首轮布线完成。** 路由器估算 WNS 为 +0.019 ns，WHS 为 +0.004 ns，TNS 和 THS 都是 0 ns。除了原来的三条约束警告，这轮多了一条全局时钟布线引导警告。还要跑最终静态时序分析（STA），再重新打开布线后的 DCP 独立复查。实卡还没写入这版固件。
+**最终实现报告已出，508,948 条可布网络全部布通，布线错误为零。** 布线后的 WNS 为 +0.019 ns，WHS 为 +0.004 ns，和首轮估值一致。最小脉宽裕量为 0.000 ns，最小总线偏斜裕量为 +1.066 ns。实卡还没写入这版固件。
+
+DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的端组合、3 组 TIMING-7 时钟对均无新增。全局时钟布线引导警告还在独立核查，371 条 QDMA 方法学提示待逐条复测。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
@@ -12,7 +14,7 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–10 结果 |
+| 检查 | 阶段 2–11 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -21,6 +23,7 @@
 | 报文级控制器仿真 | 23 组全部通过 |
 | 管脚与封装 | 88 项检查全部通过 |
 | 只读观测工具 | 7 组协议回放通过，已核对收发两个方向的字序和 32 位计数器回绕处理 |
+| 首轮布线 | 路由器估算 WNS +0.019 ns、WHS +0.004 ns，TNS 和 THS 均为 0 ns |
 | 增量布局 | 保持原时钟目标，布局后 WNS 估计为 +0.014 ns |
 | 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
 | 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
@@ -58,9 +61,11 @@
 
 ## English
 
-**Stage 10 · First routing pass complete.** The router estimates +0.019 ns WNS and +0.004 ns WHS, with both TNS and THS at 0 ns. A new warning about global clock routing guidance joins the three outstanding constraint warnings. Final static timing analysis and an independent check after reopening the routed DCP are pending. The card still runs the previous image.
+**Stage 11 · Final implementation report.** Vivado routed all 508,948 routable nets with zero routing errors. Post-route WNS was +0.019 ns and WHS was +0.004 ns, matching the first-pass estimates. Minimum pulse-width slack was 0.000 ns. Minimum bus skew slack was +1.066 ns. DRC reported no errors or critical warnings.
 
-For comparison, Vivado estimated +0.014 ns WNS after incremental placement at the original clock targets.
+Compared with D8S1, there were no new pairs among the 18 critical CDC source/destination pairs or the three TIMING-7 clock pairs. The global clock routing guidance warning is under independent review. All 371 QDMA methodology findings still need individual checks. D8S2 has yet to run on the card.
+
+At the original clock targets, Vivado estimated +0.014 ns WNS after placement. The first routing pass reported 0 ns for both TNS and THS.
 
 Design linking, physical mapping checks and `opt_design` completed before placement. The new controller diagnostic interface runs at 50 MHz. Vivado used the routed D8S1 checkpoint as the incremental reference.
 
@@ -68,7 +73,7 @@ On the last D8S1 boot, both modules were present and out of reset, but both LPMo
 
 Of the 232 inputs in the full local P9 manifest, 230 remain unchanged. The smaller public D8 manifest covers 100 inputs. This snapshot publishes the two changes. The [management RTL](src/d8_management.sv) adds an active 50 MHz startup sequencer, fixed requests and read-only GPR2 status. The intended sequence checks module identity, temperature, voltage and power controls before releasing and reading back the low-power requests. The [configuration Tcl](script/n6_config.tcl) sets the design USERCODE to 0x44385332. The two host x8 endpoints and CMAC datapaths are unchanged.
 
-The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot. Implementation, timing and physical link recovery remain unverified at this stage.
+The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot. Link recovery still needs a hardware test.
 
 ### Reading the link diagnostics
 
