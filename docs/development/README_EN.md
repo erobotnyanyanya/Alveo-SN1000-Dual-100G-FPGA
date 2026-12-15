@@ -114,6 +114,10 @@ On hardware I'll check the pin levels first, then PCS lock and FEC alignment at 
 
 Design linking and physical mapping checks passed. The new controller diagnostic window uses the 50 MHz clock. After `opt_design`, Vivado started importing the routed D8S1 checkpoint as a placement and routing reference. D8S2 needs its own post-route timing report.
 
+## 16 December · Post-placement timing estimate
+
+Vivado finished incremental placement with an estimated WNS of **+0.014 ns** at the original clock targets. With only 14 ps of estimated setup margin, the routed net delays could change the result. Final STA will follow routing. The three constraint warnings are still open, and the card is still running the previous image.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

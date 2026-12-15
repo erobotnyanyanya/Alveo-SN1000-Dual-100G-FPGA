@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**Vivado 已跑完 `opt_design`。** 正在读入 D8S1 的布线结果，给这次增量布局布线做参考。D8S2 的布线后时序还没出来，这版也还没上板。
+**增量布局完成，布局后 WNS 估计为 +0.014 ns。** 时钟目标没变。最终余量要等布线完成后再跑静态时序分析（STA）。三条约束警告仍在跟踪，实卡还没换镜像。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
@@ -12,7 +12,7 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–8 结果 |
+| 检查 | 阶段 2–9 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -57,7 +57,9 @@
 
 ## English
 
-**Stage 8 · Vivado completed `opt_design`.** Design linking and physical mapping checks passed. The new controller diagnostic interface runs at 50 MHz. Vivado is importing the routed D8S1 checkpoint as a reference for incremental placement and routing. D8S2 post-route timing and hardware results are pending.
+**Stage 9 · Incremental placement is complete.** Vivado estimates +0.014 ns WNS after placement with the original clock targets. Routing and final static timing analysis are pending. The three constraint warnings remain open. The card is still running the previous image.
+
+Design linking, physical mapping checks and `opt_design` completed before placement. The new controller diagnostic interface runs at 50 MHz. Vivado used the routed D8S1 checkpoint as the incremental reference.
 
 On the last D8S1 boot, both modules were present and out of reset, but both LPMode pins were high. D8S2 adds a startup sequence to check the modules and drive LPMode low. The hardware test will track PCS lock and FEC alignment across that transition.
 
