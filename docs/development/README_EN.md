@@ -98,7 +98,11 @@ I kept both host paths and added a read-only controller query window in the FPGA
 
 ## 16 December · Simulating module startup
 
-The [D8S2 sequencer](../../d8s2/) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`. Top-level synthesis is in progress.
+The [D8S2 sequencer](../../d8s2/) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`.
+
+## 16 December, 06:25 JST · Synthesis complete
+
+The netlist retained both host QDMAs and both CMACs. Vivado estimated 734 LUTs and 525 FFs for the startup sequencer. The same three warnings appeared as in the previous build. Two concern overridden constraint properties. The third references constraints for a converter no longer instantiated. I’ll recheck the applied constraints during implementation.
 
 On hardware I'll check the pin levels first, then PCS lock and FEC alignment at idle. Once both links are stable I'll start traffic and compare the counters.
 

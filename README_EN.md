@@ -36,7 +36,7 @@ The build used for the endurance test met timing at 0.85 V with just +0.023 ns W
 
 **Link startup.** After a 30-second host shutdown with AC connected, the FPGA booted from Flash. Both PCIe endpoints responded to read-only BAR polling. The board controller reported both modules present and out of reset with LPMode high on both cages. Neither port achieved RX PCS lock or FEC alignment in 30 seconds. [Boot diagnostics](d8s1/#english)
 
-The new startup sequencer checks each module, clears LPMode and reads the pins back. UART simulation passed and top-level synthesis is underway. The next board test will compare PCS lock and FEC alignment before and after clearing LPMode. [Sequencer tests](d8s2/)
+The new startup sequencer checks each module, clears LPMode and reads the pins back. UART simulation and synthesis passed. Place and route is in progress. The next board test will compare PCS lock and FEC alignment before and after clearing LPMode. [Sequencer tests](d8s2/)
 
 ## Port mapping
 
