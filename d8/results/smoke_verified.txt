@@ -1,0 +1,9 @@
+N6D8 0x4e364438 timestamp 12150130 host links/leases=0 both, no sticky abort
+bit f2a0ebc7b8cb4955c2ab0cfb71cc66f61b96630d25821072227092a8f3cd5166
+ltx 1646e4475e25cddbe2078d7c56d28c5dda15525c4091212d46fc61ac64bb6fe2
+smoke samples=3 rail=0.85..0.85V temp=38.6..38.9C
+QSFP2 RX seconds=0.957 map=D8 events=01 cw=18689487 corrected=0 uncorrectable=0 mac=16384 fcs=0 CH1..CH4=[0, 0, 0, 0] initial_unc=0
+QSFP2 TX sent=16384 cycles=3470390 seconds=0.010769 wire=100.001387Gb/s axis=99.709270Gb/s local_RX_verified=16384 bad=0
+QSFP1 RX seconds=0.957 map=D8 events=01 cw=18699197 corrected=0 uncorrectable=0 mac=16384 fcs=0 CH1..CH4=[0, 0, 0, 0] initial_unc=0
+QSFP1 TX sent=16384 cycles=3470395 seconds=0.010769 wire=100.001243Gb/s axis=99.709126Gb/s local_RX_verified=16384 bad=0
+VERIFIED smoke

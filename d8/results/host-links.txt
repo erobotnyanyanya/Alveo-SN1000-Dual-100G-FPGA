@@ -1,0 +1,3 @@
+Windows PCIe endpoint snapshot, 2026-12-16. Selected fields from ports.json.
+65:00.0 Gen3 x8 (capability Gen4 x8)
+66:00.0 Gen3 x8 (capability Gen4 x8)

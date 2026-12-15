@@ -1,0 +1,27 @@
+Window 30.006 s
+PORT0 QSFP2 clock=322265600..322265856 Hz; board=['44385303']
+  pg {'0x3': 31}
+  block_lock {'00000': 31}
+  synced {'00000': 31}
+  am {'0': 31}
+  fec_aligned {'0': 31}
+  internal_fault {'1': 31}
+  received_fault {'0': 31}
+  codewords {'0': 31}
+  PCS/FEC flags changed in 0/30 windows
+  VIO flags {'000030c4': 301} activity bits [4]
+  301 samples, 16 RX reset activity groups
+  mean start interval 749.53 ms (range 712..762 ms)
+PORT1 QSFP1 clock=322265600..322265856 Hz; board=['44385303']
+  pg {'0xF': 31}
+  block_lock {'00000': 31}
+  synced {'00000': 31}
+  am {'0': 31}
+  fec_aligned {'0': 31}
+  internal_fault {'1': 31}
+  received_fault {'0': 31}
+  codewords {'0': 31}
+  PCS/FEC flags changed in 0/30 windows
+  VIO flags {'0000f0c4': 301} activity bits [4]
+  301 samples, 16 RX reset activity groups
+  mean start interval 749.67 ms (range 712..762 ms)

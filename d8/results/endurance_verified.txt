@@ -1,0 +1,14 @@
+N6D8 0x4e364438 timestamp 12150130 host links/leases=0 both, no sticky abort
+bit f2a0ebc7b8cb4955c2ab0cfb71cc66f61b96630d25821072227092a8f3cd5166
+ltx 1646e4475e25cddbe2078d7c56d28c5dda15525c4091212d46fc61ac64bb6fe2
+endurance samples=725 rail=0.847..0.853V temp=38.0..42.3C
+QSFP2 RX seconds=3615.589 map=D8 events=01 cw=70618928469 corrected=0 uncorrectable=0 mac=5500000000 fcs=0 CH1..CH4=[0, 0, 0, 0] initial_unc=0
+QSFP2 TX sent=5500000000 cycles=1165003124955 seconds=3615.040280 wire=99.999992Gb/s axis=99.707879Gb/s local_RX_verified=5500000000 bad=0
+QSFP2 TX MAC intervals min..max=99.999943..100.000041Gb/s
+QSFP2 TX host intervals min..max=99.960..100.053Gb/s
+QSFP1 RX seconds=3615.591 map=D8 events=01 cw=70618961017 corrected=0 uncorrectable=0 mac=5500000000 fcs=0 CH1..CH4=[0, 0, 0, 0] initial_unc=0
+QSFP1 TX sent=5500000000 cycles=1165003124950 seconds=3615.040280 wire=99.999992Gb/s axis=99.707879Gb/s local_RX_verified=5500000000 bad=0
+QSFP1 TX MAC intervals min..max=99.999980..100.000005Gb/s
+QSFP1 TX host intervals min..max=99.972..100.032Gb/s
+concurrent interior sample span 3604.983s
+VERIFIED endurance

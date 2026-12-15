@@ -1,0 +1,12 @@
+N6_IP d8_host0 xilinx.com:ip:qdma:5.1
+N6_IP d8_host1 xilinx.com:ip:qdma:5.1
+N6_IP qdma_no_sriov_1 xilinx.com:ip:qdma:5.1
+N6_IP cmac_usplus_0 xilinx.com:ip:cmac_usplus:3.1
+N6_IP cmac_usplus_1 xilinx.com:ip:cmac_usplus:3.1
+N6_IP system_management_wiz xilinx.com:ip:system_management_wiz:1.3
+N6_PROJECT NUM_CMAC_PORT=2 USE_PHYS_FUNC=1 BUILD_TIMESTAMP=32'h12150130 NUM_QUEUE=512 MIN_PKT_LEN=64 NUM_QDMA=2 NUM_PHYS_FUNC=2 MAX_PKT_LEN=1518
+PASS d8_host0 PCIE4CE4_X0Y1 Gen4 x8, PFs=1, 512b 250MHz, BAR2=16MiB, GT LOCs=8
+PASS d8_host1 PCIE4CE4_X0Y0 Gen4 x8, PFs=1, 512b 250MHz, BAR2=16MiB, GT LOCs=8
+PASS qdma_no_sriov_1 PCIE4CE4_X0Y2 Gen4 x8, PFs=2, 512b 250MHz, BAR2=16MiB, GT LOCs=0
+PASS 88 physical pin constraints, slot 0..15 and Arm 16..23, refclks, PERST, Vivado package cross-check=True
+N6_D8_OPTICAL_RTL_PASS stage=p9 SysMon DCLK=125.0 MHz

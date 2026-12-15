@@ -1,0 +1,17 @@
+PASS d8_host0 PCIE4CE4_X0Y1 Gen4 x8, PFs=1, 512b 250MHz, BAR2=16MiB, GT LOCs=8
+PASS d8_host1 PCIE4CE4_X0Y0 Gen4 x8, PFs=1, 512b 250MHz, BAR2=16MiB, GT LOCs=8
+PASS qdma_no_sriov_1 PCIE4CE4_X0Y2 Gen4 x8, PFs=2, 512b 250MHz, BAR2=16MiB, GT LOCs=0
+PASS 88 physical pin constraints, slot 0..15 and Arm 16..23, refclks, PERST, Vivado package cross-check=True
+{
+  "routed": 510629,
+  "WNS": 0.023,
+  "WHS": 0.004,
+  "WPWS": 0.0,
+  "skew_min": 1.167,
+  "cdc_critical_for_review": 18,
+  "unused_comment_only_xdc": 1,
+  "user_id": "4e364438",
+  "routed_sha256": "c1cde21f3182b6460bcf8718f4303a6b84a5ce55483d21db551f2e026cb7d2fd"
+}
+N6_OFFLINE_CHECK_PASS. Inspect CDC details and external inputs separately.
+D8_OFFLINE_ARTIFACTS_OK f2a0ebc7b8cb4955c2ab0cfb71cc66f61b96630d25821072227092a8f3cd5166 1646e4475e25cddbe2078d7c56d28c5dda15525c4091212d46fc61ac64bb6fe2

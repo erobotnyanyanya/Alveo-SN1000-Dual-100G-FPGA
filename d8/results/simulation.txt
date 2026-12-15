@@ -1,0 +1,8 @@
+D8_STAGE_PASS 2x152 IP pins
+D8 STOP_PASS P0=       1119 P1=       4267
+D8 RESTART_PASS P0=          1 P1=       4357
+D8_PATH_PASS P0=          1 P1=       4357
+D8_ABI_OK port=0 boot=0 stable=2 torn_rejected=1
+D8_ABI_OK port=1 boot=0 stable=2 torn_rejected=1
+D8_ABI_OK port=0 boot=1 stable=2 torn_rejected=1
+D8_ABI_PASS 405 simulated BAR2 reads
