@@ -5,6 +5,8 @@
 !/docs/development/README_EN.md
 !/docs/bring-up/README_EN.md
 !/docs/pcie/README_EN.md
+!/docs/pcie/sn1000-pcie.svg
+!/docs/pcie/sn1000-pcie.png
 !.gitignore
 !/.gitattributes
 !/LICENSES/*.txt

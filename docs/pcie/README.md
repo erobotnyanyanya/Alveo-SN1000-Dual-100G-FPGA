@@ -10,22 +10,7 @@
 
 ## 两条 x8 接主机，另有一条 x8 留给 Arm
 
-```mermaid
-flowchart LR
-    A["QSFP2 · GTM"] <--> B["CMAC0"] <--> C["QDMA 0 · X0Y1"]
-    D["QSFP1 · GTY"] <--> E["CMAC1"] <--> F["QDMA 1 · X0Y0"]
-    subgraph host["主机插槽 · x8+x8"]
-        G["PCIe x8 · 0–7"]
-        H["PCIe x8 · 8–15"]
-    end
-    C <--> G
-    F <--> H
-    I["FPGA · d8_arm"] <-.-> J["板载 Arm · 预留<br/>PCIe x8 · 16–23"]
-    classDef core fill:#e4f3f0,stroke:#288578,color:#133c35
-    classDef arm fill:#fff3d6,stroke:#c08d30,color:#624211,stroke-dasharray:5 3
-    class C,F core
-    class I,J arm
-```
+[![SN1000 双口 100G 架构图，主机双 x8 与板载 Arm 预留 x8](sn1000-pcie.png)](sn1000-pcie.svg)
 
 图中数字对应 [顶层 PCIe 收发总线](../../d8/p9/src/open_nic_shell.sv) 的下标。实线走主机插槽，虚线是独立的板内连接。
 

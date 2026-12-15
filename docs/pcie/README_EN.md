@@ -8,22 +8,7 @@ The other configuration in [DS989 Table 1](https://docs.amd.com/api/khub/documen
 
 ## Lane allocation
 
-```mermaid
-flowchart LR
-    A["QSFP2 · GTM"] <--> B["CMAC0"] <--> C["QDMA 0 · X0Y1"]
-    D["QSFP1 · GTY"] <--> E["CMAC1"] <--> F["QDMA 1 · X0Y0"]
-    subgraph host["Host slot · x8+x8"]
-        G["PCIe x8 · 0–7"]
-        H["PCIe x8 · 8–15"]
-    end
-    C <--> G
-    F <--> H
-    I["FPGA · d8_arm"] <-.-> J["Onboard Arm · reserved<br/>PCIe x8 · 16–23"]
-    classDef core fill:#e4f3f0,stroke:#288578,color:#133c35
-    classDef arm fill:#fff3d6,stroke:#c08d30,color:#624211,stroke-dasharray:5 3
-    class C,F core
-    class I,J arm
-```
+[![SN1000 dual 100GbE, two PCIe x8 host endpoints and a reserved Arm x8 link](sn1000-pcie.png)](sn1000-pcie.svg)
 
 The numbers are indices into the FPGA's PCIe RX and TX buses. Only the two solid paths connect to the host slot. The dashed path is a separate on-board x8 interface reserved for Arm. Work on the Arm side will start after dual QSFP28 and Windows driver bring-up.
 

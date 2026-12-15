@@ -4,6 +4,8 @@
 
 The SN1000 has two 100G QSFP28 ports. Xilinx supported 100GbE on Port 1 only in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2). This design runs **both ports at full line rate in both directions** on the `xcu26-vsva1365-2L-e`. The FPGA verified **11 billion frames in just over an hour**.
 
+[![SN1000 dual 100GbE, two PCIe x8 host endpoints and a reserved Arm x8 link](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
+
 - **Ethernet.** QSFP1 uses four GTY lanes and QSFP2 uses four GTM lanes. All eight lanes run at 25.78125 Gb/s NRZ. Each port has a dedicated CMAC clocked at 322.265625 MHz. Both ports connect directly to the FPGA datapath.
 - **PCIe.** The [stock Gen3 x16 and single Gen4 x8 configurations](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) each top out at about 126 Gb/s per direction after line coding. To carry two 100G streams in the same direction, the design uses both PCIe blocks (`X0Y0` and `X0Y1`) with x8+x8 slot bifurcation. Each port gets a separate x8 link and QDMA instance with a 512-bit AXI-Stream interface at 250 MHz. Two Gen4 x8 links provide a theoretical 252 Gb/s per direction before transaction overhead. [PCIe topology](docs/pcie/README_EN.md)
 - **Optical loopback.** A Corning OM4 MPO-12 cable connected two Finisar `FTLC9559REPM` SR4 modules on the same card. Both directions sustained line rate concurrently for at least **3,604.983 seconds**. Each receiver checked 5.5 billion frames. Both FCS error counters and all corrected and uncorrectable FEC codeword counters stayed at zero.
