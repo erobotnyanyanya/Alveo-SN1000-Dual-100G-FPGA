@@ -155,7 +155,11 @@ Vivado could not replay one TX optimization from the reference design. The worst
 
 The 371 QDMA methodology findings fell into three groups of 121, 138 and 112 paths. I rechecked each path using its original start pin, end pin and associated clocks. All 371 passed. The worst setup slack in this subset was **+0.191 ns**. Design-wide WNS remains **+0.019 ns**.
 
-Bitstream generation has started. Both host endpoints target Gen4 x8. The board still runs the previous image, so the negotiated speed of each D8S2 link remains untested.
+Both host endpoints target Gen4 x8. The board still runs the previous image, so the negotiated speed of each D8S2 link remains untested.
+
+## 16 December · Bitstream and debug probes
+
+The pre-bitstream DRC reported zero errors. Vivado wrote the SPIx4 bitstream and debug probes and reported `Bitgen Completed Successfully`. At that point the `write_bitstream` process had yet to exit. Final file checks will follow process exit. D8S2 has yet to be programmed or tested on the card.
 
 ## Next steps
 
