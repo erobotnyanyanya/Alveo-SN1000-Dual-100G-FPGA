@@ -1,6 +1,6 @@
 # Alveo SN1000 · Dual 100GbE FPGA
 
-[中文](#中文) · [English](#english) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
+[中文](#中文) · [English](#english) · [眼图 / Eye scans](docs/development/eye2/receivers.png) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
 ## 自研 FPGA 实测双口 100G · Dual 100GbE on our custom FPGA design
 
@@ -171,6 +171,16 @@ python d8/sim/test.py D:/d8
 | [Counters](d8/results/counters.txt) · [Endurance](d8/results/endurance_verified.txt) · [Smoke](d8/results/smoke_verified.txt) | 筛选后的计数记录与复核结果 / filtered counters and verified totals |
 | [PCIe](d8/results/host-links.txt) · [PCS/FEC](d8/results/host-optics.txt) | 主机协商与冷启动观测 / host negotiation and cold-start observations |
 | [ADK2](hardware/adk2-2l/) · [Optics](optics/) · [C3](c3/) · [QDMA](host/qdma_abi/) | 双层转接板、早期转发、双 PF 和离线环测试 / adapter, forwarding, dual PF and offline ring tests |
+
+## 四路 GTY 眼图与四路 GTM 采样 · GTY eyes and GTM samples
+
+2026-12-14 · EYE2 · OM4 · 25.78125 Gb/s NRZ per lane
+
+上半图为 QSFP1 的四路 GTY 二维 BER 眼图，每路扫描 33 × 127 个点。下半图为 QSFP2 的四路 GTM 均衡后电平及分布，每路 1,750 个 ADC 样本。GTM 横轴是样本序号，不能据此读取眼宽或误码率。采集时外部链路已建立，发包器空闲。
+
+The upper panels show four GTY receiver eye scans on QSFP1. The lower panels show four GTM post-equalization sample traces and histograms on QSFP2. GTM samples are indexed by sample number and cannot establish eye width or BER. The links were up with the generator idle, separate from the D8 endurance run.
+
+[![EYE2 · Four GTY BER eye scans and four GTM amplitude distributions](docs/development/eye2/receivers.png)](docs/development/eye2/receivers.png)
 
 ## 实测截图 · Archived test dashboards
 

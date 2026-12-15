@@ -55,6 +55,10 @@ OPT7 将序号和主要帧计数扩为 33 位，序号最高位也写进首拍�
 
 这个变化可以直接在[归档计数](../../d8/results/counters.txt)里检验。最后一组 i=724 中，RATE 的 good 为 5,500,000,000，FEC5 中 MAC 的 32 位 good 为 1,205,032,704。两者正好相差 2³²。看到较小的数值时，先确认读取的是哪个计数器、位宽是多少，再判断有没有丢帧。
 
+### 12 月 14 日：分别观察两个接收端
+
+[EYE2 八路接收图](eye2/receivers.png)记录了同一次 OM4 直连测试。GTY 扫描相位与电压偏移，GTM 记录均衡后电平。两者的横轴含义不同。此时发包器空闲，满载时的帧完整性由后续 D8 长测验证。
+
 ### 12 月 14 日：为什么从双 PF 改成双 x8？
 
 C1 至 C3 先处理复位和时钟。C1 用组合信号驱动 CMAC 复位同步器，C2 增加 125 MHz 寄存器，C3 让 CMAC 先释放，外围逻辑再等八个周期并经过四级同步器。另一条跨时钟复位由单周期脉冲改为[请求与应答](../../c3/n6_arm_reset.sv)。这样可以区分“源端已经发出请求”和“另一时钟域确实收到了请求”。C3 的结论止于离线实现。
@@ -127,6 +131,10 @@ Using 8192 AXI bytes per frame and 8216 bytes on the wire including overhead, an
 OPT7 widened the sequence number and main frame counters to 33 bits. The extra sequence bit travels in the first beat so the receiver can distinguish frames after the original sequence space wraps. D8 carries this [generator and checker](../../d8/p9/src/sn1000_optical_test.sv) forward with a target of 5.5 billion frames per direction.
 
 The last sample in the [archived counters](../../d8/results/counters.txt) illustrates the issue. At i=724, RATE reports 5,500,000,000 good frames, while the 32-bit MAC good counter in FEC5 reports 1,205,032,704. The difference is exactly 2³². Checking counter width and provenance explains the apparent discrepancy.
+
+### 14 December · Inspecting both receivers
+
+The [eight EYE2 receiver plots](eye2/receivers.png) come from one OM4 session with the generator idle. GTY sweeps phase and voltage offsets. GTM records post-equalization levels by sample index. The subsequent D8 endurance run tested frame integrity under sustained load.
 
 ### 14 December · Why move from two PFs to two x8 endpoints?
 
