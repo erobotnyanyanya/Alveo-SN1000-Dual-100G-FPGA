@@ -118,6 +118,16 @@ Design linking and physical mapping checks passed. The new controller diagnostic
 
 Vivado finished incremental placement with an estimated WNS of **+0.014 ns** at the original clock targets. With only 14 ps of estimated setup margin, the routed net delays could change the result. Final STA will follow routing. The three constraint warnings are still open, and the card is still running the previous image.
 
+## 16 December · First routing pass
+
+The router estimated 19 ps of setup slack, up from 14 ps after placement. Hold slack was just 4 ps.
+
+| Router estimate | WNS | TNS | WHS | THS |
+|---|---:|---:|---:|---:|
+| First pass | +0.019 ns | 0 ns | +0.004 ns | 0 ns |
+
+Vivado flagged a new issue with global clock routing guidance. The three earlier constraint warnings are still open. Once final STA finishes, I’ll reopen the routed DCP to check timing and clock routing independently. The board still runs the previous image.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

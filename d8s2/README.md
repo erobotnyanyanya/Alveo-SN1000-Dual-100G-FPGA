@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**增量布局完成，布局后 WNS 估计为 +0.014 ns。** 时钟目标没变。最终余量要等布线完成后再跑静态时序分析（STA）。三条约束警告仍在跟踪，实卡还没换镜像。
+**首轮布线完成。** 路由器估算 WNS 为 +0.019 ns，WHS 为 +0.004 ns，TNS 和 THS 都是 0 ns。除了原来的三条约束警告，这轮多了一条全局时钟布线引导警告。还要跑最终静态时序分析（STA），再重新打开布线后的 DCP 独立复查。实卡还没写入这版固件。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
@@ -12,7 +12,7 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–9 结果 |
+| 检查 | 阶段 2–10 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -21,6 +21,7 @@
 | 报文级控制器仿真 | 23 组全部通过 |
 | 管脚与封装 | 88 项检查全部通过 |
 | 只读观测工具 | 7 组协议回放通过，已核对收发两个方向的字序和 32 位计数器回绕处理 |
+| 增量布局 | 保持原时钟目标，布局后 WNS 估计为 +0.014 ns |
 | 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
 | 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
 | 上电后模块状态、PCS、FEC 及流量 | 待实卡验证 |
@@ -57,7 +58,9 @@
 
 ## English
 
-**Stage 9 · Incremental placement is complete.** Vivado estimates +0.014 ns WNS after placement with the original clock targets. Routing and final static timing analysis are pending. The three constraint warnings remain open. The card is still running the previous image.
+**Stage 10 · First routing pass complete.** The router estimates +0.019 ns WNS and +0.004 ns WHS, with both TNS and THS at 0 ns. A new warning about global clock routing guidance joins the three outstanding constraint warnings. Final static timing analysis and an independent check after reopening the routed DCP are pending. The card still runs the previous image.
+
+For comparison, Vivado estimated +0.014 ns WNS after incremental placement at the original clock targets.
 
 Design linking, physical mapping checks and `opt_design` completed before placement. The new controller diagnostic interface runs at 50 MHz. Vivado used the routed D8S1 checkpoint as the incremental reference.
 
