@@ -98,7 +98,7 @@ I kept both host paths and added a read-only controller query window in the FPGA
 
 ## 16 December · Simulating module startup
 
-The [D8S2 sequencer](../../d8s2/) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`.
+The [D8S2 sequencer](../../d8s2/#english) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`.
 
 ## 16 December, 06:25 JST · Synthesis complete
 

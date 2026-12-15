@@ -1,6 +1,8 @@
 # SN1000 单槽双端点 · PCIe 3.0 x16 → 4.0 x8 × 2
 
-[English](README_EN.md) · [项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt)
+## [English · Dual PCIe x8 in One Slot →](README_EN.md)
+
+[项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt)
 
 早期方案在一套 QDMA 上开两个 PF，按 PF 编号选光口。两个口往主机搬数据时还得挤同一条 Gen3 x16。两个 100G 口一起收包要 200 Gb/s，这条链路单向只有约 126 Gb/s。
 

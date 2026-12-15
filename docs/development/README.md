@@ -1,6 +1,8 @@
 # SN1000 开发日志
 
-[English](README_EN.md) · [项目首页](../../README.md) · [板级排障](../bring-up/) · [PCIe 拆分](../pcie/) · [测试记录](../../d8/results/)
+## [English · SN1000 Development Log →](README_EN.md)
+
+[项目首页](../../README.md) · [板级排障](../bring-up/) · [PCIe 拆分](../pcie/) · [测试记录](../../d8/results/)
 
 2026 年 12 月 15 日，QSFP1 的 GTY 和 QSFP2 的 GTM 双向同时跑满 100G，一小时收对了 110 亿帧。第二天装回主机，Windows 能看到两个 PCIe 端点，两个光口却都没锁。两次用的是同一份 FPGA 设计，上电过程和模块初始状态却不同。
 

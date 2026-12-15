@@ -1,6 +1,8 @@
 # SN1000 双层调试转接板 · SmartLynq 直连
 
-[English](README_EN.md) · [项目首页](../../README.md) · **[下载制板 ZIP](https://github.com/erobotnyanyanya/Alveo-SN1000-Dual-100G-FPGA/raw/refs/heads/main/hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip)** · [查看 BOM](BOM.csv) · [下载 BOM](https://github.com/erobotnyanyanya/Alveo-SN1000-Dual-100G-FPGA/raw/refs/heads/main/hardware/adk2-2l/BOM.csv)
+## [English · SmartLynq Adapter, PCB Ordering and BOM →](README_EN.md)
+
+[项目首页](../../README.md) · **[下载制板 ZIP](https://github.com/erobotnyanyanya/Alveo-SN1000-Dual-100G-FPGA/raw/refs/heads/main/hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip)** · [查看 BOM](BOM.csv) · [下载 BOM](https://github.com/erobotnyanyanya/Alveo-SN1000-Dual-100G-FPGA/raw/refs/heads/main/hardware/adk2-2l/BOM.csv)
 
 > [!IMPORTANT]
 > **J1 的 Samtec 连接器左右两侧各有一个固定脚，两个都要剪掉，否则插不上。** 只剪两端的机械固定脚，别动中间两排共 60 个电气触点。先断电试装，核对插合深度和方向，再焊接。

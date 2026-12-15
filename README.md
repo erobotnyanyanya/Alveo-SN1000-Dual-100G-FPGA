@@ -1,6 +1,8 @@
 # Alveo SN1000 双口 100GbE 自研 FPGA 固件
 
-[English](README_EN.md) · [编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
+## [English README · Alveo SN1000 FPGA Firmware — Dual 100GbE + Dual PCIe x8 →](README_EN.md)
+
+[编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) 把 SN1000 的硬件规格写成了 2×100G QSFP28，同一张表里，100GbE 却只支持 Port 1。换上自己写的 FPGA 固件，**两个光口同时跑满 100G，连续一小时，110 亿帧全部校验通过。**
 

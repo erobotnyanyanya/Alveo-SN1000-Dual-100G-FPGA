@@ -1,6 +1,8 @@
 # SN1000 板级排障 · VCCINT 从 0.85 V 掉到 0.72 V
 
-[English](README_EN.md) · [项目首页](../../README.md) · [开发日志](../development/) · [D8 工程](../../d8/) · [实现报告](../../d8/results/implementation.txt)
+## [English · Board Bring-up and VCCINT Troubleshooting →](README_EN.md)
+
+[项目首页](../../README.md) · [开发日志](../development/) · [D8 工程](../../d8/) · [实现报告](../../d8/results/implementation.txt)
 
 **上板先量 VCCINT。D8 只在 0.85 V 实测过。读到约 0.72 V，或者读数不可信，先别加载这版设计，也别跑 DMA 和双口烤机。** 0.72 V 有对应的器件模型，手头这份布线只按 0.85 V 跑过时序。
 

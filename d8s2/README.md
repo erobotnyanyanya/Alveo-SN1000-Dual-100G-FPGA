@@ -1,5 +1,5 @@
 # D8S2 / P11 · 光模块上电初始化实验
-## QSFP power-up initialization experiment
+## [English · QSFP power-up initialization experiment →](#english)
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
@@ -53,6 +53,8 @@
 新增的 23 组报文级控制器仿真全部通过，覆盖上述处理、故障状态下拒绝操作、第二笼拒绝请求，以及暖启动时模块已处于正常功耗模式就跳过重复写入。测试与完整 UART 仿真使用同一份管理 RTL，在报文层注入故障。实卡遇到这些异常时的行为仍待验证。
 
 这个版本包含主动控制逻辑。公开目录供审阅，未提供烧录镜像或操作脚本。主仓库构建命令仍以 D8 为目标。固定请求表通过测试只证明已覆盖的请求和响应符合预期。70 笔交互覆盖模拟响应下的初始化流程，真实模块行为仍需上板测量。
+
+## English
 
 **Stage 7 · Synthesis and netlist checks passed. Place and route is underway. Timing and hardware tests are pending.**
 

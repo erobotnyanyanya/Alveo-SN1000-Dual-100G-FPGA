@@ -1,7 +1,7 @@
 # D8S1 / P10 · 上电诊断与低功耗请求
-## Power-up diagnostics and QSFP low-power requests
+## [English · Power-up diagnostics and QSFP low-power requests →](#english)
 
-2026-12-16 JST · [中文](#中文) · [English](#english) · [D8 / P9](../d8/) · [开发实录 / Diary](../docs/development/)
+2026-12-16 JST · [中文](#中文) · [D8 / P9](../d8/) · [开发实录 / Diary](../docs/development/)
 
 ## 中文
 
