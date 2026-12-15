@@ -1,18 +1,22 @@
-# Alveo SN1000 FPGA firmware for dual 100GbE and two PCIe x8 endpoints
+# Alveo SN1000 FPGA firmware for dual 100GbE and dual PCIe x8
 
-[中文](README.md) · [Build D8](#build-d8) · [Bring-up notes](docs/bring-up/#english) · [GTY eyes and GTM samples](docs/development/eye2/receivers.png) · [Development log](docs/development/#english) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
+[中文](README.md) · [Build](#build-d8) · [Board bring-up](docs/bring-up/#english) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/#english) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
-Xilinx listed two 100G ports on the SN1000 in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), but supported 100GbE on Port 1 only. With my own FPGA datapath, **both ports sustained 100GbE line rate for over an hour. All 11 billion frames passed verification.**
+The SN1000 has two 100G QSFP28 ports. Xilinx supported 100GbE on Port 1 only in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2). This design runs **both ports at full line rate in both directions** on the `xcu26-vsva1365-2L-e`. The FPGA verified **11 billion frames in just over an hour**.
 
-The two ports use different transceivers. **QSFP1 has four GTY lanes and QSFP2 has four GTM lanes**, all running at 25.78125 Gb/s NRZ. Each port has its own CMAC and PCIe x8 endpoint on the XCU26. Traffic bypasses the onboard Arm processor.
+- **Ethernet.** QSFP1 uses four GTY lanes and QSFP2 uses four GTM lanes. All eight lanes run at 25.78125 Gb/s NRZ. Each port has a dedicated CMAC clocked at 322.265625 MHz. The datapath bypasses the onboard Arm processor.
+- **PCIe.** The [stock Gen3 x16 and single Gen4 x8 configurations](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) each top out at about 126 Gb/s per direction after line coding. To carry two 100G streams in the same direction, the design uses both PCIe blocks (`X0Y0` and `X0Y1`) with x8+x8 slot bifurcation. Each port gets a separate x8 link and QDMA instance with a 512-bit AXI-Stream interface at 250 MHz. Two Gen4 x8 links provide a theoretical 252 Gb/s per direction before transaction overhead. [PCIe topology](docs/pcie/#english)
+- **Optical loopback.** A Corning OM4 MPO-12 cable connected two Finisar `FTLC9559REPM` SR4 modules on the same card. Both directions sustained line rate concurrently for at least **3,604.983 seconds**. Each receiver checked 5.5 billion frames. Both FCS error counters and all corrected and uncorrectable FEC codeword counters stayed at zero.
 
-I built this project solo with help from GPT-6.3 Astra. It uses code from [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) and [Taxi](https://github.com/fpganinja/taxi).
+**Host testing so far covers dual Gen3 x8.** With x8+x8 bifurcation enabled in the BIOS, [Windows enumerated both endpoints](d8/results/host-links.txt) at the test platform's maximum link speed. Gen4 negotiation and 200 Gb/s host DMA throughput have yet to be measured.
 
-## An hour at line rate
+I developed this firmware with assistance from GPT-6.3 Astra. It uses code from [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) and [Taxi](https://github.com/fpganinja/taxi).
 
-I didn't have a Windows NIC driver yet, so I put the packet generators and checkers in the FPGA. I fitted two Finisar `FTLC9559REPM` 100GBASE-SR4 modules and connected them with a Corning OM4 12-fiber MPO cable. Each port sent traffic while checking every frame from the other port. The modules were already initialized and host DMA was off.
+## Line-rate test
 
-| D8 · 15 December 2026 | QSFP1 → QSFP2 | QSFP2 → QSFP1 |
+Each port transmitted a locally generated stream and checked the frames received from its peer. The FPGA handled generation and verification with host DMA disabled. Both modules were initialized before the run.
+
+| 15 December 2026 | QSFP1 → QSFP2 | QSFP2 → QSFP1 |
 |---|---:|---:|
 | Wire rate | 99.999992 Gb/s | 99.999992 Gb/s |
 | Frames sent | 5,500,000,000 | 5,500,000,000 |
@@ -20,29 +24,19 @@ I didn't have a Windows NIC driver yet, so I put the packet generators and check
 | Payload / FCS errors | 0 / 0 | 0 / 0 |
 | Corrected / uncorrectable FEC codewords | 0 / 0 | 0 / 0 |
 
-The two runs overlapped at line rate for at least **3,604.983 seconds**. Each frame carried 8,192 AXI bytes. The wire-rate calculation counts 8,216 bytes including Ethernet overhead. [Counters](d8/results/endurance_verified.txt) · [Test dashboard](d8/results/endurance.png)
+The wire-rate estimate counts 8,216 bytes per frame including Ethernet overhead for 8,192 bytes on AXI-Stream. [Counter dump](d8/results/endurance_verified.txt) · [Test dashboard](d8/results/endurance.png)
 
-## One slot, two Gen4 x8 endpoints
+## Board bring-up
 
-[The stock options](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) were Gen3 x16 or a single Gen4 x8. Either gives about 126 Gb/s per direction after line coding. Two ports sending to the host need 200 Gb/s.
+**Verify VCCINT at 0.85 V before loading the bitstream or starting traffic.** The same board has powered up at both 0.72 V and 0.85 V. Ten consecutive readings showed 0.721 V with the yellow DS12 LED already off.
 
-A Gen4 x8 endpoint leaves eight lanes free, so I used both PCIe blocks on the XCU26 and gave each port its own QDMA instance. With both links at Gen4 x8, the theoretical total is 252 Gb/s per direction before PCIe transaction overhead. [Wiring and bandwidth calculations](docs/pcie/)
+The build used for the endurance test met timing at 0.85 V with just +0.023 ns WNS and +0.004 ns WHS. Check the 18 Critical CDC findings and the external reset, GPIO and UART timing assumptions before using a new build. The board controller firmware is unchanged. [Voltage measurements](docs/bring-up/#english)
 
-Windows initially found just one device. Enabling `x8+x8` bifurcation in the BIOS brought up [both endpoints at Gen3 x8](d8/results/host-links.txt), the limit of this test machine. **Dual Gen4 x8 negotiation and 200 Gb/s host DMA remain untested.**
+**Link startup.** After a 30-second host shutdown with AC connected, the FPGA booted from Flash. Both PCIe endpoints responded to read-only BAR polling. The board controller reported both modules present and out of reset with LPMode high on both cages. Neither port achieved RX PCS lock or FEC alignment in 30 seconds. [Boot diagnostics](d8s1/#english)
 
-## Both ports lost lock after a shutdown
+The new startup sequencer checks each module, clears LPMode and reads the pins back. UART simulation passed and top-level synthesis is underway. The next board test will compare PCS lock and FEC alignment before and after clearing LPMode. [Sequencer tests](d8s2/)
 
-On 16 December I powered the host down for about 30 seconds with AC still connected. The FPGA booted from Flash and I could read BAR registers on both endpoints in Windows. [D8S1](d8s1/) showed both modules present and out of reset, with both LPMode pins high. Neither receiver achieved PCS lock or FEC alignment in the next 30 seconds.
-
-[D8S2](d8s2/) checks each module at startup, drives LPMode low and reads it back. The UART simulation passed and Vivado is synthesizing the top level. The next board test will show whether the links come up.
-
-## Check VCCINT before loading D8
-
-I measured both 0.72 V and 0.85 V on the same board. Once, even after the yellow DS12 LED went out, I got ten consecutive readings of 0.721 V. **Check that VCCINT is stable at 0.85 V before loading D8 or running traffic.**
-
-The R4 build used the 0.85 V model. WNS was just +0.023 ns and WHS was +0.004 ns. Review the 18 Critical CDC findings and the timing assumptions for external reset, GPIO and UART. I wrote up a possible [board controller recovery procedure](docs/bring-up/#english) but haven't flashed the controller.
-
-## D8 port mapping
+## Port mapping
 
 | Endpoint | Front panel | PCIe block | Host datapath | Local queue |
 |---|---|---|---|---|
@@ -76,7 +70,7 @@ The ordered stages are prepare, project, synth, route and bit. Use --start and -
 
 The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n6_4e364438_lab.bit and p9/r4/n6_4e364438_lab.ltx. Inspect timing.rpt, cdc_details.rpt and the build logs before considering hardware use. This workflow performs no programming or Flash writes.
 
-I cloned the public repository, generated the Vivado project and ran the dual-endpoint simulation successfully. I haven't repeated the full synthesis, place-and-route and bitstream build from that clone. The hour-long run used the original R4 build.
+I cloned the public repository, generated the Vivado project and ran the dual-endpoint simulation successfully. I haven't repeated the full synthesis, place-and-route and bitstream build from that clone. The endurance run used the original build.
 
 ## Check the counters and run the simulation
 
@@ -91,18 +85,6 @@ After synthesis, run XSim with the generated IP netlists to test startup, shutdo
 ~~~powershell
 python d8/sim/test.py D:/d8
 ~~~
-
-## Development history
-
-| Date | Milestone |
-|---|---|
-| 2026-11-15 | [Two-layer ADK2 adapter](hardware/adk2-2l/), static checks only |
-| 2026-12-13 | [Store-and-forward and optical tests](optics/), [offline Windows QDMA tests](host/qdma_abi/) |
-| 2026-12-14 | [C3 dual-PF implementation](c3/), offline only |
-| 2026-12-15 | [D8](d8/) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
-| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/) read board controller status. [D8S2](d8s2/) added module initialization. |
-
-P9 is the D8 source snapshot and R4 is the build tested on hardware. [RTL](d8/p9/src/) · [Constraints](d8/p9/constr/au45n/) · [Project checks](d8/results/project.txt) · [Simulation](d8/results/simulation.txt) · [Routing and timing](d8/results/implementation.txt) · [Optical status after boot](d8/results/host-optics.txt)
 
 ## GTY eyes and GTM samples
 
@@ -124,6 +106,20 @@ These screenshots come from the saved dashboards for the standalone OM4 test on 
 ![D8 progress after the Flash boot check](d8/results/progress.png)
 
 </details>
+
+## Development history
+
+| Date | Milestone |
+|---|---|
+| 2026-11-15 | [Two-layer ADK2 adapter](hardware/adk2-2l/), static checks only |
+| 2026-12-13 | [Store-and-forward and optical tests](optics/), [offline Windows QDMA tests](host/qdma_abi/) |
+| 2026-12-14 | [C3 dual-PF implementation](c3/), offline only |
+| 2026-12-15 | [D8](d8/) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
+| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/) read board controller status. [D8S2](d8s2/) added module initialization. |
+
+P9 is the D8 source snapshot and R4 is the build tested on hardware. D8S1 (P10) adds diagnostics and D8S2 (P11) adds automatic module initialization.
+
+[RTL](d8/p9/src/) · [Constraints](d8/p9/constr/au45n/) · [Project checks](d8/results/project.txt) · [Simulation](d8/results/simulation.txt) · [Routing and timing](d8/results/implementation.txt) · [Optical status after boot](d8/results/host-optics.txt)
 
 ## Licensing
 
