@@ -9,3 +9,8 @@ Independent experiments on the AMD Alveo SN1000 (U45N) · 双口 100GbE、PCIe �
 ## 开发记录 / Milestones
 
 - **2026-11-15 · [ADK2 双层转接板](hardware/adk2-2l/)** — SmartLynq adapter, fabrication files only. Static checks passed, hardware unverified.
+- **2026-12-13 · [双口转发与光测](optics/)** — Store-and-forward and optical traffic generator with two XSim tests.
+
+## 许可 / Licensing
+
+The optics directory uses [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). Its external dependency [Taxi](https://github.com/fpganinja/taxi) retains its own notices. The adapter fabrication files are separate from the software and RTL licenses.
