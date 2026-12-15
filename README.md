@@ -2,19 +2,31 @@
 
 [中文](#中文) · [English](#english) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
-Independent AMD Alveo SN1000 / U45N bring-up project. The D8 design pairs two 100GbE ports with two PCIe x8 endpoints. It also includes an FPGA traffic generator for testing the optical links without a host driver.
+## 两个光口，为什么只支持一个？ / Two ports. Why only one?
 
-**当前结果 · Verified so far**　双口 OM4 直连同时满载超过一小时，每方向校验 55 亿帧。另一次 Windows 主机测试确认两个 Gen3 x8 端点。主机 DMA 吞吐尚未验证。
+> The card currently supports a 1x100GbE network configuration via Port 1 only.
+>
+> — Xilinx, [Alveo SN1000 SmartNICs Data Sheet · DS989 v1.4 · 2022-04-22 · p. 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1)
 
-**Two separate tests**　The standalone optical test verified 5.5 billion frames per direction. A Windows host enumerated both endpoints at Gen3 x8. Host DMA throughput remains unmeasured.
+**当年的数据表写着只支持 Port 1。我们让两个口同时跑满了一个小时。**
+
+一根 OM4 光纤直连这张 SN1000 的两个光口。D8 在 FPGA 内同时发包、逐帧校验，两个方向各约 100 Gb/s，同时满载至少 **3,604.983 秒**。每方向 55 亿帧，合计 **110 亿帧**，内容错误和 FCS 错误均为零。[查看实测计数](d8/results/endurance_verified.txt) · [看排查过程](docs/development/)
+
+**The 2022 data sheet listed support for one 100GbE port. D8 ran both at line rate for over an hour.**
+
+One OM4 cable connected the two ports on the same SN1000. The FPGA generated and verified **5.5 billion frames each way** at approximately 100 Gb/s per direction, with zero payload or FCS errors. [See the counters](d8/results/endurance_verified.txt) · [Read the engineering diary](docs/development/#english)
+
+DS989 记录的是当时支持的配置。[AMD 现行产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)列出 2×100G QSFP28。以上实测使用独立 FPGA 设计，未经过主机 DMA。
+
+DS989 describes the configuration supported at the time. [AMD’s product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28. This independent FPGA test ran with the host data paths disabled.
 
 ## 中文
 
 ### 为什么做这个项目
 
-最初调研时，公开资料里很难找到同时列出工程版本、接线、双向持续时间和逐端丢包统计的 SN1000 实测。这个项目想把这些条件和源码一起留下，让别人能在自己的卡上复查结果。
+翻到 [DS989 第 2 页的表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，两个 SN1022 型号都标着 2×100G，同一张表的网络接口一栏却只支持 Port 1。既然两个笼位都接到了 FPGA，自己做一份设计，第二个口能跑到什么程度？
 
-最初的问题很具体。一张 SN1000 上有两个 100G 光口，如果先不依赖 Arm 软件和主机驱动，能否单靠 FPGA 把两条链路跑起来，并且知道每一帧去了哪里？
+最初调研时，公开资料里很难找到同时列出工程版本、接线、双向持续时间和逐端丢包统计的 SN1000 实测。这个项目想把这些条件和源码一起留下，让别人能在自己的卡上复查结果。
 
 开发从整帧缓存转发开始，先在仿真里检查跨时钟传输、背压和坏帧丢弃。接着在 FPGA 内加入可计数的发包器和校验器，用一根 OM4 光纤连接两个端口。这样在操作系统还没有网卡驱动时，也能分别观察 PCS 锁定、FEC、FCS 和帧内容。
 
@@ -74,6 +86,8 @@ python d8/build.py D:/d8test --start synth
 ## English
 
 ### Motivation and design goals
+
+In [Table 1 of DS989](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), both SN1022 SKUs carry a 2×100G label. The network interface entry in that same table limits support to Port 1. With both cages connected to the FPGA, what could a custom design get out of the second port?
 
 The initial survey turned up few SN1000 reports that tied a specific source revision and cabling setup to simultaneous load duration and per-port loss counts. Publishing the code alongside those conditions lets another board owner repeat the experiment.
 

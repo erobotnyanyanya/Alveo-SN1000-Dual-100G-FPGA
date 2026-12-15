@@ -5,7 +5,11 @@
 
 ## 中文
 
-### 起点：怎样证明两个 100G 口能同时工作？
+### 起点：标着 2×100G 的 SN1000，为什么只支持 Port 1？
+
+当时翻到的 [Xilinx DS989 v1.4（2022 年 4 月 22 日）](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1)有个耐人寻味的细节。第一页说这张卡有两个 QSFP28 接口，紧接着写明当时只支持通过 Port 1 的单路 100GbE 配置。翻到[第二页表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，两种 SN1022 型号的名称旁又都标着 2×100G。
+
+这里最值得追问的是原文里的 *currently*。这句话回答了买到卡时能用哪种配置，却没回答换一份 FPGA 设计后，第二条通路能不能同时收发。[AMD 现行产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)列出了双 100G 接口。要知道手上这张卡在持续负载下表现如何，还得让两个口互为对端，给每一帧编上序号，再把两边的收发计数对起来。
 
 2026 年 11 月 10 日整理公开资料时，能找到双口设计、可生成的工程和不同条件下的上板记录。那一轮调研中，始终缺少一份把几件事放在一起的记录：**哪一版设计、两口如何连接、两个方向重叠跑了多久、每端发出多少帧、对面究竟收对多少帧。** 这也是这个项目想补上的内容。
 
@@ -79,7 +83,11 @@ Windows 上的只读检查确认 [两个端点均为 Gen3 x8](../../d8/results/h
 
 ## English
 
-### What would demonstrate that both ports work at once?
+### Why did a 2×100G card support only Port 1?
+
+The first page of [Xilinx DS989 v1.4, dated 22 April 2022](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1), describes two QSFP28 connections and then limits the supported 100GbE configuration to Port 1. On the next page, [Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) labels both SN1022 SKUs as 2×100G.
+
+The word *currently* left an engineering question open. What could the second path do alongside the first with a different FPGA design? [AMD’s product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) now lists two 100G interfaces. To find out how this particular card handled sustained load, we connected the ports to each other, numbered the frames and compared each transmitter’s count with the opposite receiver’s verified total.
 
 The initial research on 10 November 2026 turned up dual-port designs, buildable projects and hardware reports from different setups. What remained hard to find in that survey was a single account tying together the design revision, cabling, time under simultaneous load, transmitted frame counts and the number of frames verified at each receiver. This project aims to make that experiment reproducible.
 
