@@ -1,0 +1,107 @@
+# SN1000 development log
+
+[中文](README.md) · [Project home](../../README_EN.md) · [Board bring-up](../bring-up/README_EN.md) · [PCIe topology](../pcie/#english) · [Test records](../../d8/results/)
+
+On 15 December 2026 the card verified 11 billion frames in an hour at dual 100GbE line rate. The next day Windows found both PCIe endpoints but neither receiver locked. The bitstream was the same. The modules had been initialized before the first run and stayed powered during reconfiguration.
+
+## 10 November · Testing both ports without a driver
+
+On 10 November 2026 I went looking for a sustained dual-port test on the SN1000. [Xilinx DS989 v1.4, 22 April 2022](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1) specifies 100GbE on Port 1 only. [Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) lists both SN1022 variants as 2×100G, as does the [board specification](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html).
+
+I found builds and board reports, but rarely a revision, cable setup, concurrent run time and verified frame counts for both receivers in one place. I connected the two ports directly, numbered each frame and compared each transmitter against the checker at the other end.
+
+An empty Windows receive queue tells me very little. The link could be down, the FPGA could have dropped the frame or the driver could have run out of descriptors. An on-chip generator and checker let me test the optics without a driver. On the host side the plan is to poll the BARs, trace a single frame from descriptor to completion, then run sustained traffic.
+
+## November · Separate GTY and GTM paths
+
+The same research trail led through SN1000, SN1022, U45N and au45n. To port the design, I compared the hardware resources that each example actually instantiated. The pinned Taxi AU45N example used the four GTY lanes on QSFP1. QSFP2 uses four GTM lanes, with different primitives, reset behavior and calibration. I adapted the dual-CMAC layout from OpenNIC Shell, with separate reset and clock paths. Each lane runs at 25.78125 Gb/s NRZ and each CMAC at 322.265625 MHz.
+
+The early [store-and-forward design](../../optics/rtl/sn1000_forward_path.sv) waits for an entire frame before releasing it. This costs buffering and latency, but makes the failure cases easy to observe. I checked for partial frames on a bad final beat, mid-frame reset and FIFO overflow. The [testbench](../../optics/tb/tb_forward.sv) uses lengths including 60, 64, 65, 100, 1514 and 9214 bytes. A 64-byte frame fits one 512-bit beat, while 65 bytes requires a second beat. These sizes describe the early simulation. D8's host path is configured for 64–1518 bytes.
+
+Debug access shaped the schedule too. The [two-layer SmartLynq adapter](../../hardware/adk2-2l/) fabrication set dates to 15 November and has static checks only. One direct-connect attempt on 24 November stopped at the JTAG scan before the test image could load. Both frame counts were recorded as unmeasured. That run established nothing about packet loss or optical link quality.
+
+## 12–13 December · VCCINT changed between boots
+
+Windows enumerated the card at 0.72 V. I checked SysMon against 501 valid replies from the board controller. Both reported the lower voltage. Removing AC power from the host had left the rail low, yet one restart on the standalone carrier brought it back to 0.85 V. I now [measure VCCINT before enabling traffic](../bring-up/README_EN.md).
+
+## 13 December · 2,048 good frames and two million symbol errors
+
+OPT2 passed internal PMA loopback. The external OM4 connection still failed to achieve block lock. The investigation covered module management, low-power requests, front-panel identification and RS-FEC settings. Distinct LED patterns confirmed that logical port 0 was QSFP2 and logical port 1 was QSFP1. Subsequent replacement tests used the front-panel labels.
+
+Reseating the fiber at QSFP1 during OPT4 brought up the external link in both directions. The corrected-codeword count at QSFP2 continued to climb. OPT5 separated the lane counters and localized the symbol errors to receive channel CH2 at QSFP2. These are increments from two observation windows.
+
+| Window | CH2 symbol errors | Corrected codewords | New uncorrectable codewords |
+|---|---:|---:|---:|
+| Idle, 30.006 s | 1,988,864 | 1,979,485 | 0 |
+| Eight short bursts including idle gaps, 30.245 s | 2,003,244 | 1,993,713 | 0 |
+
+In the second window **all 2,048 frames in each direction passed the content check**, with zero new FCS errors on either port. FEC had already repaired errors before the MAC received the frames. A payload-only test would have missed how much correction the link needed.
+
+Electrical loopback at each cage failed to reproduce the persistent errors. Changing the OM4 cable and reseating the modules reduced the correction rate but left it above zero. After replacing the transmitting module at QSFP1, the idle correction rate at QSFP2 CH2 fell from about 30,148 codewords per second to zero. Reported receive power on that channel actually fell from 905 to 758 µW. The original part was never reinstalled to reproduce the fault, so the module and the effect of reseating remain competing explanations.
+
+## 13 December · The generator ran out of counter bits
+
+That evening OPT6 sent 2.75 billion frames per direction in 1,807.520 seconds. Across 364 samples, symbol errors, corrected and uncorrectable codewords, FCS errors and payload errors showed no increase. The next goal was an uninterrupted hour. The generator stopped by itself at its frame target. Extending the Tcl observation period would have recorded idle time. Running twice would have introduced a drain and restart gap.
+
+Using 8192 AXI bytes per frame and 8216 bytes on the wire including overhead, an hour at 100 Gb/s requires approximately 5,477,117,819 frames per direction. A 32-bit unsigned counter tops out at 4,294,967,295.
+
+OPT7 widened the sequence number and main frame counters to 33 bits. The extra sequence bit travels in the first beat so the receiver can distinguish frames after the original sequence space wraps. D8 carries this [generator and checker](../../d8/p9/src/sn1000_optical_test.sv) forward with a target of 5.5 billion frames per direction.
+
+The last sample in the [archived counters](../../d8/results/counters.txt) illustrates the issue. At i=724, RATE reports 5,500,000,000 good frames, while the 32-bit MAC good counter in FEC5 reports 1,205,032,704. The difference is exactly 2³². The MAC counter wrapped once.
+
+## 14 December · Receiver measurements at idle
+
+The external OM4 link was up and the generator was idle. The GTY plots show a 33 × 127 phase and voltage sweep per lane. Each GTM trace shows 1,750 post-equalization ADC samples. The horizontal axis on the GTM plots is sample index, so the traces give neither eye width nor BER. The packet test came the next day.
+
+[![EYE2 GTY eye scans above the GTM samples](eye2/receivers.png)](eye2/receivers.png)
+
+## 14 December · From two PFs to two x8 endpoints
+
+C1 through C3 tackled clocks and resets first. C1 drove the CMAC reset synchronizer from combinational logic. C2 added a 125 MHz register. C3 released the CMAC first, waited eight more cycles and passed the wrapper reset through four synchronization stages. A second reset crossing changed from a one-cycle pulse to a [request and acknowledgement](../../c3/n6_arm_reset.sv), making receipt in the other clock domain observable. C3 reached offline implementation.
+
+### Two physical functions shared one link
+
+The early design put both physical functions on one host QDMA and a Gen3 x16 link. After line coding, that is roughly 8 × 16 × 128/130 ≈ 126 Gb/s per direction, before transaction and DMA overhead. Sending on one port while receiving on the other uses opposite PCIe directions. Receiving at 100 Gb/s on both ports demands about 200 Gb/s in the same direction. A successful test of the former cannot establish the latter.
+
+The other factory option, a single Gen4 x8 link, has the same one-way ceiling as Gen3 x16. I split the slot into two x8 links in the BIOS and assigned X0Y0 to QSFP1 and X0Y1 to QSFP2. Each block has its own QDMA instance with a 512-bit interface at 250 MHz. That became the [D8 dual Gen4 x8 design](../pcie/#english).
+
+C4 made queue ownership, port selection and start/stop ordering explicit. A stop request has to allow accepted data to drain. D8 then gave each port its own [host endpoint](../../d8/p9/src/utility/d8_endpoint.sv), PF0, queue 0 and clock domain. Each targets Gen4 x8, about 126 Gb/s after line coding. At Gen3 each x8 link has about 63 Gb/s. Splitting the slot alone does not increase aggregate bandwidth.
+
+Both endpoints still share the physical slot reset. The [dual-endpoint simulation](../../d8/sim/tb.sv) exercises stop, independent restart, backpressure and invalid lengths. Its 405 simulated BAR2 reads include snapshots deliberately spanning updates, so the reader must reject inconsistent data. QDMA is modeled at the interface. Physical DMA remains a separate test.
+
+## 15 December · Route selection and the one-hour test
+
+I routed P9 twice. R4 bought 19 ps more setup margin at the cost of 5 ps of hold margin. I used R4 on the board.
+
+| Route | WNS | WHS |
+|---|---:|---:|
+| R4 | +0.023 ns | +0.004 ns |
+| R5 | +0.004 ns | +0.009 ns |
+
+I checked the original endpoints and clocks for all 388 TIMING-16 warnings and left the constraints unchanged. The [implementation report](../../d8/results/implementation.txt) still has 18 Critical CDC findings to review.
+
+On the standalone carrier, a Corning OM4 12-fiber MPO patch cable linked two Finisar FTLC9559REPM transceivers on the same SN1000. The host paths were disabled. Each direction transmitted for 3615.040 seconds. JTAG read the ports sequentially, so subtracting two live counts could mistake sampling delay for loss. The 725 samples established at least 3604.983 seconds of simultaneous full load. After transmission stopped and the paths drained, each sender's total matched 5.5 billion verified frames at the peer. Symbol errors, corrected and uncorrectable codewords, FCS errors and content errors were all zero in this window.
+
+The [endurance run](../../d8/results/endurance_verified.txt) preceded Flash programming. Independent readback, boot and a [16,384-frame test](../../d8/results/smoke_verified.txt) in each direction followed. Earlier transceiver error totals, Ethernet counter increments in this hour and the post-boot smoke test cover different intervals and measurement layers.
+
+## 16 December · Both endpoints enumerated with the optical links down
+
+Windows initially saw one device. After enabling slot bifurcation I could poll the BARs on [two Gen3 x8 endpoints](../../d8/results/host-links.txt). In that enumeration, 65:00.0 mapped to QSFP1 and 66:00.0 to QSFP2. During a [30-second observation](../../d8/results/host-optics.txt), both MAC clocks ran near 322.266 MHz, yet neither port showed PCS block lock, FEC alignment or incoming codewords.
+
+Before the endurance run the modules had received requests to leave low-power mode. The card stayed powered through an FPGA image change. The host setup did not establish that same startup sequence or module state. Clock presence, FPGA configuration, PCIe enumeration and optical lock therefore need separate observations. I added a way to read the module pins on the next boot.
+
+## 16 December · Reading LPMode through the board controller
+
+I kept both host paths and added a read-only controller query window in the FPGA. An independent 40 MiB readback matched the expected Flash contents. After about 30 seconds off with AC connected, the host booted and JTAG reported 0x44385331. Both endpoints negotiated Gen3 x8 and Windows reported Code 0 for both BAR diagnostic devices.
+
+[Seven verified replies](../../d8s1/#english) showed both modules present, power enabled and reset released, with LPMode asserted on both cages. Neither receiver locked or counted FEC codewords over roughly 30 seconds. Module overrides, actual power consumption and optical output remain unmeasured. The diagnostic design also changed the controller handshake. I need a before-and-after comparison on the same boot to isolate the effect of LPMode.
+
+## 16 December · Simulating module startup
+
+The [D8S2 sequencer](../../d8s2/) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`. Top-level synthesis is in progress.
+
+On hardware I'll check the pin levels first, then PCS lock and FEC alignment at idle. Once both links are stable I'll start traffic and compare the counters.
+
+## Next steps
+
+Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

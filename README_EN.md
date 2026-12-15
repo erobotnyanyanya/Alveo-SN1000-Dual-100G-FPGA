@@ -1,14 +1,16 @@
 # Alveo SN1000 FPGA firmware for dual 100GbE and dual PCIe x8
 
-[中文](README.md) · [Build](#build-d8) · [Board bring-up](docs/bring-up/#english) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/#english) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
+[中文](README.md) · [Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
 The SN1000 has two 100G QSFP28 ports. Xilinx supported 100GbE on Port 1 only in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2). This design runs **both ports at full line rate in both directions** on the `xcu26-vsva1365-2L-e`. The FPGA verified **11 billion frames in just over an hour**.
 
-- **Ethernet.** QSFP1 uses four GTY lanes and QSFP2 uses four GTM lanes. All eight lanes run at 25.78125 Gb/s NRZ. Each port has a dedicated CMAC clocked at 322.265625 MHz. The datapath bypasses the onboard Arm processor.
+- **Ethernet.** QSFP1 uses four GTY lanes and QSFP2 uses four GTM lanes. All eight lanes run at 25.78125 Gb/s NRZ. Each port has a dedicated CMAC clocked at 322.265625 MHz. Both ports connect directly to the FPGA datapath.
 - **PCIe.** The [stock Gen3 x16 and single Gen4 x8 configurations](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) each top out at about 126 Gb/s per direction after line coding. To carry two 100G streams in the same direction, the design uses both PCIe blocks (`X0Y0` and `X0Y1`) with x8+x8 slot bifurcation. Each port gets a separate x8 link and QDMA instance with a 512-bit AXI-Stream interface at 250 MHz. Two Gen4 x8 links provide a theoretical 252 Gb/s per direction before transaction overhead. [PCIe topology](docs/pcie/#english)
 - **Optical loopback.** A Corning OM4 MPO-12 cable connected two Finisar `FTLC9559REPM` SR4 modules on the same card. Both directions sustained line rate concurrently for at least **3,604.983 seconds**. Each receiver checked 5.5 billion frames. Both FCS error counters and all corrected and uncorrectable FEC codeword counters stayed at zero.
 
 **Host testing so far covers dual Gen3 x8.** With x8+x8 bifurcation enabled in the BIOS, [Windows enumerated both endpoints](d8/results/host-links.txt) at the test platform's maximum link speed. Gen4 negotiation and 200 Gb/s host DMA throughput have yet to be measured.
+
+**Onboard Arm.** A separate PCIe x8 link is reserved between the FPGA and the Arm processor, independent of the two host links. Arm development will start once both QSFP28 ports and the Windows driver are complete.
 
 I developed this firmware with assistance from GPT-6.3 Astra. It uses code from [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) and [Taxi](https://github.com/fpganinja/taxi).
 
@@ -30,7 +32,7 @@ The wire-rate estimate counts 8,216 bytes per frame including Ethernet overhead 
 
 **Verify VCCINT at 0.85 V before loading the bitstream or starting traffic.** The same board has powered up at both 0.72 V and 0.85 V. Ten consecutive readings showed 0.721 V with the yellow DS12 LED already off.
 
-The build used for the endurance test met timing at 0.85 V with just +0.023 ns WNS and +0.004 ns WHS. Check the 18 Critical CDC findings and the external reset, GPIO and UART timing assumptions before using a new build. The board controller firmware is unchanged. [Voltage measurements](docs/bring-up/#english)
+The build used for the endurance test met timing at 0.85 V with just +0.023 ns WNS and +0.004 ns WHS. Check the 18 Critical CDC findings and the external reset, GPIO and UART timing assumptions before using a new build. The board controller firmware is unchanged. [Voltage measurements](docs/bring-up/README_EN.md)
 
 **Link startup.** After a 30-second host shutdown with AC connected, the FPGA booted from Flash. Both PCIe endpoints responded to read-only BAR polling. The board controller reported both modules present and out of reset with LPMode high on both cages. Neither port achieved RX PCS lock or FEC alignment in 30 seconds. [Boot diagnostics](d8s1/#english)
 
@@ -43,7 +45,7 @@ The new startup sequencer checks each module, clears LPMode and reads the pins b
 | PORT 0 | QSFP2 | X0Y1 | PF0 · 512-bit AXI Stream at 250 MHz | 0 |
 | PORT 1 | QSFP1 | X0Y0 | PF0 · 512-bit AXI Stream at 250 MHz | 0 |
 
-Each endpoint advertises up to Gen4 x8. Both share slot PERST# and have FLR disabled. The host must support x8+x8 bifurcation to enumerate both. Control runs at 125 MHz. Each CMAC has its own nominal 322.265625 MHz clock. Neither host path requires Arm software forwarding.
+Each endpoint advertises up to Gen4 x8. Both share slot PERST# and have FLR disabled. The host must support x8+x8 bifurcation to enumerate both. Control runs at 125 MHz. Each CMAC has its own nominal 322.265625 MHz clock.
 
 The host path is configured for frames of 64–1518 bytes.
 

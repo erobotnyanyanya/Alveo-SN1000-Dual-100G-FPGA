@@ -35,7 +35,7 @@ QSFP1 ↔ CMAC1 ↔ Host1 / PF0 ↔ X0Y0 ↔ lanes  8–15 ↔ host x8 B
                                               one x16 slot, x8+x8
 ~~~
 
-- [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) 将插槽的 16 条 lane 分成两组，各接一个参考时钟。板上 Arm 侧保留自己的桥，两个主机端点都能直接连接对应的光口。
+- [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) 将插槽的 16 条 lane 分成两组，各接一个参考时钟。两个主机端点各接一个光口。FPGA 到板载 Arm 另留了一条 PCIe x8，不占插槽的 16 条 lane。Arm 侧还没开始开发，排在双 QSFP28 和 Windows 驱动之后。
 - [端点 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) 和 [端点 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) 各生成一套 QDMA。两边都有自己的 PF0 和本地队列 0。旧方案通过 PF 编号选口，D8 需要先识别端点。
 - 每路使用 512 位、250 MHz 的 AXI Stream，原始数据宽度乘频率得到 128 Gb/s。两路的[启停与排空逻辑](../../d8/p9/src/utility/d8_path_epoch.sv)分别工作。两个端点仍共用插槽 PERST#，物理插槽复位会影响两边。
 
@@ -77,7 +77,7 @@ Sending on one port and receiving on the other uses opposite PCIe directions. Bo
 
 ### How D8 implements it
 
-The [top level](../../d8/p9/src/open_nic_shell.sv) connects QSFP2 to X0Y1 on lanes 0–7 and QSFP1 to X0Y0 on lanes 8–15. The two groups use separate reference clock inputs. The Arm bridge stays separate from both host paths.
+The [top level](../../d8/p9/src/open_nic_shell.sv) connects QSFP2 to X0Y1 on lanes 0–7 and QSFP1 to X0Y0 on lanes 8–15. The two groups use separate reference clock inputs. The FPGA has a separate x8 connection reserved for the onboard Arm processor. It uses none of the 16 slot lanes. Arm development will follow dual-port QSFP28 and Windows driver bring-up.
 
 [Host 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) and [Host 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) each have a QDMA instance, PF0 and local queue 0. Software identifies the endpoint first because both functions have the same PF number. Each 512-bit AXI stream at 250 MHz has a raw capacity of 128 Gb/s. [Start and drain control](../../d8/p9/src/utility/d8_path_epoch.sv) is local to each path. Slot PERST# still resets both endpoints.
 
