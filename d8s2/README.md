@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**阶段 5 · Vivado 工程已生成，综合已启动。布局布线、时序及实卡结果待确认。**
+**阶段 6 · 只读观测工具通过离线回放，顶层综合仍在进行。布局布线、时序及实卡结果待确认。**
 
 [D8S1](../d8s1/) 只能查询状态。两只模块在位且复位释放，LPMode 请求仍为高，两个端口均未锁定。D8S2 试图回答：在启动时逐口核对模块状态并撤销低功耗请求后，两个接收端是否能建立 PCS 锁定和 FEC 对齐？
 
@@ -12,7 +12,7 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–5 结果 |
+| 检查 | 阶段 2–6 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -20,8 +20,21 @@
 | UART 交互仿真 | 70 笔交互通过，受测 RTL 摘要与本目录源码一致 |
 | 报文级控制器仿真 | 23 组全部通过 |
 | 管脚与封装 | 88 项检查全部通过 |
-| Vivado 构建 | 已进入综合，尚无布局布线和时序结果 |
+| 只读观测工具 | 7 组协议回放通过，已核对收发两个方向的字序和 32 位计数器回绕处理 |
+| Vivado 构建 | 16 份 IP 缓存命中，顶层综合仍在进行，尚无布局布线和时序结果 |
 | 上电后模块状态、PCS、FEC 及流量 | 待实卡验证 |
+
+### 怎样判断光口是否真的在传数据？
+
+离线回放验证了工具对报文和计数器的解析。上板时，两个端口都要分别记录以下三项。
+
+| 观测项 | 能确认什么 |
+|---|---|
+| LPMode 引脚读回 | 低功耗请求是否撤销。模块实际功耗仍需单独测量。 |
+| 空闲时的 PCS 锁定与 FEC 对齐 | 接收端在没有测试流量时能否保持同步。 |
+| 收发流量 | 在已知测试时间内比较收发包数和字节数的增量，处理 32 位计数器回绕后再计算速率。 |
+
+即使两个端口都在空闲时锁定，仍需同时加载流量才能验证双口吞吐。
 
 ### 双端点工程配置
 
@@ -41,13 +54,25 @@
 
 这个版本包含主动控制逻辑。公开目录供审阅，未提供烧录镜像或操作脚本。主仓库构建命令仍以 D8 为目标。固定请求表通过测试只证明已覆盖的请求和响应符合预期。70 笔交互覆盖模拟响应下的初始化流程，真实模块行为仍需上板测量。
 
-**Stage 5 · Vivado project generation is complete and synthesis has started. Placement, routing, timing and hardware results are pending.**
+**Stage 6 · The read-only monitor passed offline replay. Top-level synthesis is still running. Placement, routing, timing and hardware results are pending.**
 
 D8S1 observed LPMode high on both cages with modules present and reset released. D8S2 tests whether checking each module and releasing the requests at startup allows PCS lock and FEC alignment to return.
 
 Of the 232 inputs in the full local P9 manifest, 230 remain unchanged. The smaller public D8 manifest covers 100 inputs. This snapshot publishes the two changes. The [management RTL](src/d8_management.sv) adds an active 50 MHz startup sequencer, fixed requests and read-only GPR2 status. The intended sequence checks module identity, temperature, voltage and power controls before releasing and reading back the low-power requests. The [configuration Tcl](script/n6_config.tcl) sets the design USERCODE to 0x44385332. The two host x8 endpoints and CMAC datapaths are unchanged.
 
 The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot. Implementation, timing and physical link recovery remain unverified at this stage.
+
+### How can we tell whether a port is carrying traffic?
+
+The read-only monitor passed seven offline protocol replay cases. Checks covered word order in both directions and 32-bit counter wraparound. Hardware tests will record three observations separately for each port.
+
+| Observation | What it establishes |
+|---|---|
+| LPMode pin readback | Whether the low-power request was released. Actual module power requires a separate measurement. |
+| PCS lock and FEC alignment at idle | Whether the receiver stays synchronized without test traffic. |
+| Traffic counters | Packet and byte deltas in each direction over a measured interval, accounting for 32-bit wraparound before calculating rates. |
+
+Even if both ports lock at idle, measuring simultaneous throughput requires traffic on both ports at once.
 
 ### Can both ports finish initialization after a read error on the first port?
 
@@ -57,7 +82,7 @@ The first I²C read on port one failed and succeeded on the next attempt. The se
 
 ### Dual-endpoint project configuration
 
-The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. D8S2 link speeds remain unmeasured.
+The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Vivado reported 16 IP cache hits while top-level synthesis was still running. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. D8S2 link speeds remain unmeasured.
 
 ### What happens if a write acknowledgement is lost?
 
