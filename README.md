@@ -10,7 +10,10 @@ Independent experiments on the AMD Alveo SN1000 (U45N) · 双口 100GbE、PCIe �
 
 - **2026-11-15 · [ADK2 双层转接板](hardware/adk2-2l/)** — SmartLynq adapter, fabrication files only. Static checks passed, hardware unverified.
 - **2026-12-13 · [双口转发与光测](optics/)** — Store-and-forward and optical traffic generator with two XSim tests.
+- **2026-12-13 · [Windows QDMA](host/qdma_abi/)** — Offline descriptor and streaming ring tests in C17.
 
 ## 许可 / Licensing
 
 The optics directory uses [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). Its external dependency [Taxi](https://github.com/fpganinja/taxi) retains its own notices. The adapter fabrication files are separate from the software and RTL licenses.
+
+The host, C3 and D8 code published here uses [Apache-2.0](LICENSES/Apache-2.0.txt). D8 includes modified Xilinx OpenNIC Shell modules. Original copyright notices are retained.
