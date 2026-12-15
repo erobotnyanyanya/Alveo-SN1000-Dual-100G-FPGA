@@ -78,7 +78,7 @@ python d8/build.py D:/d8test --start synth
 
 ### 验证结果与边界
 
-- **独立光测，2026-12-15。** 两个方向同时满载至少 3604.983 秒。每方向发送和对端校验均为 5,500,000,000 帧，FCS 错误、FEC 纠正及不可纠正码字均为零。长测前模块已经初始化，固化后另做了启动和短测。
+- **独立光测，2026-12-15。** 同一张 SN1000 的 QSFP1 和 QSFP2 各装一只 **Finisar FTLC9559REPM**，用一根**康宁（Corning）OM4 12 芯 MPO 跳线**直连。两个方向同时满载至少 3604.983 秒。每方向发送和对端校验均为 5,500,000,000 帧，FCS 错误、FEC 纠正及不可纠正码字均为零。长测前模块已经初始化，固化后另做了启动和短测。
 - **主机只读检查，2026-12-16。** 两端均协商为 Gen3 x8。同期光口观测窗口内两路均未取得 PCS 锁定。P10 / D8S1 正在调查冷启动差异。Gen4 上机、Windows 网络接口、实机 DMA 和虚拟机直通尚未验证。
 - **实现边界。** 原 R4 使用 0.85 V 器件模型，WNS +0.023 ns、WHS +0.004 ns。仍有 18 项 Critical CDC 需要复核，另有外部复位、GPIO 和 UART 的 I/O 延迟假设。时序余量较小，其他工具版本和实现结果需单独检查。
 - **本次公开版复核。** 从干净检出创建了工程，84 项源码、约束和 IP 引用与原工程一致。用新生成的 CDC 和交叉开关网表通过了双端点仿真。原 R4 的布线、bit 和 LTX 通过公开检查脚本复核。未从公开检出重新完成全程综合、布线和 bit 生成。下方实测数据来自原 R4。
@@ -135,7 +135,7 @@ The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n
 
 ### What has been verified
 
-- **Standalone optics, 15 December 2026.** Both directions sustained simultaneous load for at least 3604.983 seconds. Each receiver verified 5.5 billion frames with zero FCS errors, corrected FEC codewords or uncorrectable codewords. The modules had already been initialized. Flash boot and a shorter test were checked separately.
+- **Standalone optics, 15 December 2026.** We fitted one **Finisar FTLC9559REPM** transceiver in each port of the same SN1000 and connected QSFP1 directly to QSFP2 with a **Corning OM4 12-fiber MPO patch cable**. Both directions sustained simultaneous load for at least 3604.983 seconds. Each receiver verified 5.5 billion frames with zero FCS errors, corrected FEC codewords or uncorrectable codewords. The modules had already been initialized. Flash boot and a shorter test were checked separately.
 - **Read-only host test, 16 December 2026.** Both endpoints negotiated Gen3 x8. Neither optical port achieved PCS lock during the subsequent observation window. P10 / D8S1 investigates cold-start behavior. Gen4 negotiation, physical host DMA throughput, a Windows network interface and VM passthrough remain unverified.
 - **Timing limits.** The original R4 run used the 0.85 V device model, with +0.023 ns setup and +0.004 ns hold slack. Review 18 Critical CDC findings and external reset, GPIO and UART timing assumptions. Recheck timing for every implementation.
 - **Public rebuild coverage.** A clean checkout produced the Vivado project with the same 84 source, constraint and IP references. The dual-endpoint simulation passed with freshly generated CDC and crossbar netlists. The public checks also passed on the original routed R4 reports, bitstream and probes. A complete new synthesis-to-bitstream run from this checkout remains unverified. Hardware results below belong to the original R4 run.

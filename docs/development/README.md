@@ -73,7 +73,7 @@ C4 把端口选择、队列归属和启停顺序明确下来。发出 STOP 后�
 
 P9 保留了两套布线结果。R4 的建立和保持余量分别为 +0.023 / +0.004 ns，R5 为 +0.004 / +0.009 ns。两者各有优势，最终选择建立余量较大的 R4 做实测。对 388 条 TIMING-16 提示按原始起终点和时钟重新检查，保留原约束。[实现摘要](../../d8/results/implementation.txt)仍列出 18 项需要审查的 Critical CDC。
 
-独立底板上两口通过 OM4 直连，主机数据路径关闭。各方向发送 3615.040 秒。因为 JTAG 顺序读取不同端口，不能把中途两个瞬时计数直接相减来算丢包。测试用 725 组采样确认双向重叠满载至少 3604.983 秒，停发并排空后再交叉核对两端。每方向 55 亿帧全部通过，错误符号、FEC 纠正、不可纠正码字、FCS 和内容错误均为零。
+在独立底板上，两个光口各安装一只 Finisar FTLC9559REPM，用一根康宁（Corning）OM4 12 芯 MPO 跳线直连，主机数据路径关闭。各方向发送 3615.040 秒。因为 JTAG 顺序读取不同端口，不能把中途两个瞬时计数直接相减来算丢包。测试用 725 组采样确认双向重叠满载至少 3604.983 秒，停发并排空后再交叉核对两端。每方向 55 亿帧全部通过，错误符号、FEC 纠正、不可纠正码字、FCS 和内容错误均为零。
 
 [长测结果](../../d8/results/endurance_verified.txt)对应固化前的运行。随后另做 Flash 回读、启动和每方向 16,384 帧的短测。早期收发器测试的累计误码、这次以太网长测的窗口增量和固化后的短测属于不同实验，不能合并成一个“全部零误码”的结论。
 
@@ -150,7 +150,7 @@ Both endpoints still share the physical slot reset. The [dual-endpoint simulatio
 
 P9 retained two routed implementations. R4 had +0.023 ns setup and +0.004 ns hold slack. R5 had +0.004 ns setup and +0.009 ns hold slack. R4 went to hardware for its larger setup margin. A separate review revisited 388 TIMING-16 warnings using the original endpoints and clocks without changing constraints. The [implementation summary](../../d8/results/implementation.txt) still lists 18 Critical CDC findings requiring review.
 
-Both ports were directly connected with OM4 on a standalone carrier with the host paths disabled. Each direction transmitted for 3615.040 seconds. JTAG read the ports sequentially, so subtracting two live counts could mistake sampling delay for loss. The 725 samples established at least 3604.983 seconds of simultaneous full load. After transmission stopped and the paths drained, each sender's total matched 5.5 billion verified frames at the peer. Symbol errors, corrected and uncorrectable codewords, FCS errors and content errors were all zero in this window.
+On the standalone carrier, a Corning OM4 12-fiber MPO patch cable linked two Finisar FTLC9559REPM transceivers on the same SN1000. The host paths were disabled. Each direction transmitted for 3615.040 seconds. JTAG read the ports sequentially, so subtracting two live counts could mistake sampling delay for loss. The 725 samples established at least 3604.983 seconds of simultaneous full load. After transmission stopped and the paths drained, each sender's total matched 5.5 billion verified frames at the peer. Symbol errors, corrected and uncorrectable codewords, FCS errors and content errors were all zero in this window.
 
 The [endurance run](../../d8/results/endurance_verified.txt) preceded Flash programming. Independent readback, boot and a 16,384-frame test in each direction followed. Earlier transceiver error totals, Ethernet counter increments in this hour and the post-boot smoke test cover different intervals and measurement layers.
 
