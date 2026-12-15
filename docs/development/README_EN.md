@@ -151,7 +151,11 @@ Vivado issued global clock routing guidance warning `35-4475` during incremental
 
 Vivado could not replay one TX optimization from the reference design. The worst setup and hold slacks across the 2,323 affected registers were both positive. With the clock definitions, routing and timing checked independently, I accepted this route and kept the warning in the log.
 
-The next pass covers the paths behind 371 QDMA methodology findings. The board still runs the previous image.
+## 16 December · QDMA timing review and bitstream generation
+
+The 371 QDMA methodology findings fell into three groups of 121, 138 and 112 paths. I rechecked each path using its original start pin, end pin and associated clocks. All 371 passed. The worst setup slack in this subset was **+0.191 ns**. Design-wide WNS remains **+0.019 ns**.
+
+Bitstream generation has started. Both host endpoints target Gen4 x8. The board still runs the previous image, so the negotiated speed of each D8S2 link remains untested.
 
 ## Next steps
 
