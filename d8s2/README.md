@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**阶段 4 · 双口 UART 初始化流程及 23 组控制器仿真均通过。Vivado 构建中，尚无实卡结果。**
+**阶段 5 · Vivado 工程已生成，综合已启动。布局布线、时序及实卡结果待确认。**
 
 [D8S1](../d8s1/) 只能查询状态。两只模块在位且复位释放，LPMode 请求仍为高，两个端口均未锁定。D8S2 试图回答：在启动时逐口核对模块状态并撤销低功耗请求后，两个接收端是否能建立 PCS 锁定和 FEC 对齐？
 
@@ -12,14 +12,20 @@
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–4 结果 |
+| 检查 | 阶段 2–5 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
 | 对照记录 | 两口分别 60 和 55 次历史捕获，另有 D8S1 的 7 笔回复 |
 | UART 交互仿真 | 70 笔交互通过，受测 RTL 摘要与本目录源码一致 |
-| 实现与时序 | 待验证 |
+| 报文级控制器仿真 | 23 组全部通过 |
+| 管脚与封装 | 88 项检查全部通过 |
+| Vivado 构建 | 已进入综合，尚无布局布线和时序结果 |
 | 上电后模块状态、PCS、FEC 及流量 | 待实卡验证 |
+
+### 双端点工程配置
+
+已核对 Vivado 工程中的两个 QDMA 5.1 和两个 CMAC 3.1 实例。两个独立的 PCIe 端点各有自己的 PF0，每个端点最高支持 Gen4 x8，数据接口为 512 bit、250 MHz，BAR2 空间为 16 MiB。Gen4 x8 是单个端点的配置上限。D8S1 实卡上两条链路均协商为 Gen3 x8，D8S2 尚未上板。
 
 ### 首口读取失败后，第二口还能完成初始化吗？
 
@@ -35,7 +41,7 @@
 
 这个版本包含主动控制逻辑。公开目录供审阅，未提供烧录镜像或操作脚本。主仓库构建命令仍以 D8 为目标。固定请求表通过测试只证明已覆盖的请求和响应符合预期。70 笔交互覆盖模拟响应下的初始化流程，真实模块行为仍需上板测量。
 
-**Stage 4 · Dual-port UART initialization and all 23 controller simulations passed. The Vivado build is in progress. Hardware results are pending.**
+**Stage 5 · Vivado project generation is complete and synthesis has started. Placement, routing, timing and hardware results are pending.**
 
 D8S1 observed LPMode high on both cages with modules present and reset released. D8S2 tests whether checking each module and releasing the requests at startup allows PCS lock and FEC alignment to return.
 
@@ -48,6 +54,10 @@ The dual-endpoint optical interlock simulation passed. Five offline request-tabl
 The simulation replayed historical hardware replies at 50 MHz with 434 clock cycles per UART bit. Shortened delays between operations make the elapsed time unsuitable for estimating hardware startup time.
 
 The first I²C read on port one failed and succeeded on the next attempt. The sequencer completed initialization on both ports in 70 exchanges totaling 2,328 bytes, including four masked writes. Simulated GPIO readback changed from `9C/9C` to `99/99`. The FPGA sequencer issued the writes internally. The host diagnostic window remained read-only.
+
+### Dual-endpoint project configuration
+
+The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. D8S2 link speeds remain unmeasured.
 
 ### What happens if a write acknowledgement is lost?
 
