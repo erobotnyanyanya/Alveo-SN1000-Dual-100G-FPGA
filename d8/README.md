@@ -2,7 +2,7 @@
 
 后续诊断 / Follow-up · [D8S1 / P10 · Automatic boot and QSFP low-power requests](../d8s1/)
 
-Each endpoint has its own PF0, QID 0 and 512-bit AXI stream at 250 MHz. The optical engine runs independently. Start with the [build instructions](../README.md#build-d8). The [build script](build.py) stages the shell, fetches two upstream inputs and generates the required IP.
+Each endpoint has its own PF0, QID 0 and 512-bit AXI stream at 250 MHz. The optical engine runs independently. Start with the [build instructions](../README_EN.md#build-d8). The [build script](build.py) stages the shell, fetches two upstream inputs and generates the required IP.
 
 | Module | Role |
 |---|---|
