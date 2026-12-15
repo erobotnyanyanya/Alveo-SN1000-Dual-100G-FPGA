@@ -18,7 +18,7 @@ The same research trail led through SN1000, SN1022, U45N and au45n. To port the 
 
 The early [store-and-forward design](../../optics/rtl/sn1000_forward_path.sv) waits for an entire frame before releasing it. This costs buffering and latency, but makes the failure cases easy to observe. I checked for partial frames on a bad final beat, mid-frame reset and FIFO overflow. The [testbench](../../optics/tb/tb_forward.sv) uses lengths including 60, 64, 65, 100, 1514 and 9214 bytes. A 64-byte frame fits one 512-bit beat, while 65 bytes requires a second beat. These sizes describe the early simulation. D8's host path is configured for 64–1518 bytes.
 
-Debug access shaped the schedule too. The [two-layer SmartLynq adapter](../../hardware/adk2-2l/) fabrication set dates to 15 November and has static checks only. One direct-connect attempt on 24 November stopped at the JTAG scan before the test image could load. Both frame counts were recorded as unmeasured. That run established nothing about packet loss or optical link quality.
+Debug access shaped the schedule too. The [two-layer SmartLynq adapter](../../hardware/adk2-2l/README_EN.md) fabrication set dates to 15 November and has static checks only. One direct-connect attempt on 24 November stopped at the JTAG scan before the test image could load. Both frame counts were recorded as unmeasured. That run established nothing about packet loss or optical link quality.
 
 ## 12–13 December · VCCINT changed between boots
 

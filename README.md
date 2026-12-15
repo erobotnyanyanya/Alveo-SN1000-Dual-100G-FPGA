@@ -117,7 +117,7 @@ python d8/sim/test.py D:/d8
 
 | 日期 | 进展 |
 |---|---|
-| 2026-11-15 | [双层 ADK2 转接板](hardware/adk2-2l/)，只做过静态检查 |
+| 2026-11-15 | [双层 ADK2 转接板](hardware/adk2-2l/) · [制板包](hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip) · [物料表](hardware/adk2-2l/BOM.csv)，仅做过静态检查 |
 | 2026-12-13 | [整帧缓存转发和光口测试](optics/)，[Windows QDMA 离线测试](host/qdma_abi/) |
 | 2026-12-14 | [C3 双 PF](c3/) 完成离线实现，未上板 |
 | 2026-12-15 | [D8 双端点](d8/) 双口满载一小时，另测了 Flash 启动和[短时收发](d8/results/smoke_verified.txt) |

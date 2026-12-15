@@ -8,6 +8,9 @@
 !.gitignore
 !/.gitattributes
 !/LICENSES/*.txt
+!/hardware/adk2-2l/README_EN.md
+!/hardware/adk2-2l/BOM.csv
+!/hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip
 !/hardware/adk2-2l/Gerber/*.DRL
 !/hardware/adk2-2l/Gerber/*.GKO
 !/hardware/adk2-2l/Gerber/*.GBL

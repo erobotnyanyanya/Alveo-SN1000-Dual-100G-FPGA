@@ -1,0 +1,6 @@
+﻿Designator,Quantity,Manufacturer,Manufacturer Part Number,Description,Mount,Assembly note,装配备注
+J1,1,Samtec,MEC5-030-01-L-DV-W1-K-TR,"60 contacts, 2 x 30, 0.50 mm vertical edge socket",Top SMT,Trim BOTH outer mechanical retention tabs before fitting. Keep all 60 contacts intact.,装板前剪掉左右两侧固定脚，否则插不上。勿剪中间 60 个触点。
+J2,1,Molex,87831-1420,"2 x 7, 2.00 mm vertical shrouded header, no locating pegs",Top THT,"Order code 0878311420. Pin 1 at square pad, key on left in top view.",订货号 0878311420。顶视方焊盘为 1 脚，缺口向左。
+JP1,1,Generic,,"1 x 2, 2.54 mm vertical male header",Top THT,1.00 mm plated holes,直插单排双针，孔径 1.00 mm。
+JP1 shunt,1,Generic,,2.54 mm removable shorting cap,Accessory,Fit for standalone SmartLynq only. Remove for ADK2.,直连 SmartLynq 时戴帽，接官方 ADK2 前摘帽。
+J3,0,,,"60 contacts, 0.50 mm flex footprint",DNP,Not required for direct SmartLynq. Mating system unverified.,直连不装。未核实排线、触点方向与配套连接器。

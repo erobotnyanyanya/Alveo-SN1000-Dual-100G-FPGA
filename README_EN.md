@@ -113,7 +113,7 @@ These screenshots come from the saved dashboards for the standalone OM4 test on 
 
 | Date | Milestone |
 |---|---|
-| 2026-11-15 | [Two-layer ADK2 adapter](hardware/adk2-2l/), static checks only |
+| 2026-11-15 | [Two-layer ADK2 adapter](hardware/adk2-2l/README_EN.md) · [Fabrication ZIP](hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip) · [BOM](hardware/adk2-2l/BOM.csv), static checks only |
 | 2026-12-13 | [Store-and-forward and optical tests](optics/), [offline Windows QDMA tests](host/qdma_abi/) |
 | 2026-12-14 | [C3 dual-PF implementation](c3/), offline only |
 | 2026-12-15 | [D8](d8/) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
