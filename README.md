@@ -11,6 +11,7 @@ Independent experiments on the AMD Alveo SN1000 (U45N) · 双口 100GbE、PCIe �
 - **2026-11-15 · [ADK2 双层转接板](hardware/adk2-2l/)** — SmartLynq adapter, fabrication files only. Static checks passed, hardware unverified.
 - **2026-12-13 · [双口转发与光测](optics/)** — Store-and-forward and optical traffic generator with two XSim tests.
 - **2026-12-13 · [Windows QDMA](host/qdma_abi/)** — Offline descriptor and streaming ring tests in C17.
+- **2026-12-14 · [C3 / P5](c3/)** — Dual-PF experiments, receive limits, diagnostics and reset handling.
 
 ## 许可 / Licensing
 
