@@ -2,23 +2,23 @@
 
 [中文](#中文) · [English](#english) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
-## 两个光口，为什么只支持一个？ / Two ports. Why only one?
+## 自研 FPGA 实测双口 100G · Dual 100GbE on our custom FPGA design
 
 > The card currently supports a 1x100GbE network configuration via Port 1 only.
 >
 > — Xilinx, [Alveo SN1000 SmartNICs Data Sheet · DS989 v1.4 · 2022-04-22 · p. 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1)
 
-**当年的数据表写着只支持 Port 1。我们让两个口同时跑满了一个小时。**
+**2022 年，Xilinx 只列出 Port 1 的单口 100GbE 配置。我们用自研的 D8 FPGA 设计，让两个口同时满载超过一小时。**
 
-一根 OM4 光纤直连这张 SN1000 的两个光口。D8 在 FPGA 内同时发包、逐帧校验，两个方向各约 100 Gb/s，同时满载至少 **3,604.983 秒**。每方向 55 亿帧，合计 **110 亿帧**，内容错误和 FCS 错误均为零。[查看实测计数](d8/results/endurance_verified.txt) · [看排查过程](docs/development/)
+我们用一根 OM4 光纤直连同一张 SN1000 的两个光口，由 FPGA 发包并逐帧校验。两个方向各约 100 Gb/s，同时满载至少 **3,604.983 秒**。每方向 55 亿帧，合计 **110 亿帧**，内容错误和 FCS 错误均为零。测试期间主机数据通路关闭。[查看实测计数](d8/results/endurance_verified.txt) · [看排查过程](docs/development/)
 
-**The 2022 data sheet listed support for one 100GbE port. D8 ran both at line rate for over an hour.**
+**Xilinx documented support for Port 1 only in 2022. Our custom D8 FPGA design ran both 100GbE ports at line rate for over an hour.**
 
-One OM4 cable connected the two ports on the same SN1000. The FPGA generated and verified **5.5 billion frames each way** at approximately 100 Gb/s per direction, with zero payload or FCS errors. [See the counters](d8/results/endurance_verified.txt) · [Read the engineering diary](docs/development/#english)
+We connected the two ports on one SN1000 with an OM4 cable. With the host data paths disabled, the FPGA generated and verified **5.5 billion frames each way** at approximately 100 Gb/s per direction, with zero payload or FCS errors. [See the counters](d8/results/endurance_verified.txt) · [Read the engineering diary](docs/development/#english)
 
-DS989 记录的是当时支持的配置。[AMD 现行产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)列出 2×100G QSFP28。以上实测使用独立 FPGA 设计，未经过主机 DMA。
+**关于官方支持**　[AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)中的 2×100G QSFP28 描述了板卡接口。仅凭这一项，无法确认 AMD 官方固件支持两口同时跑满 100GbE。上述结果仅适用于我们实测的 D8 设计。
 
-DS989 describes the configuration supported at the time. [AMD’s product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28. This independent FPGA test ran with the host data paths disabled.
+**Official support**　The [AMD product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28 under board specifications. That entry alone does not establish support for simultaneous line rate on both ports with AMD firmware. These measurements apply to our D8 design.
 
 ## 中文
 
