@@ -12,6 +12,7 @@ Independent experiments on the AMD Alveo SN1000 (U45N) · 双口 100GbE、PCIe �
 - **2026-12-13 · [双口转发与光测](optics/)** — Store-and-forward and optical traffic generator with two XSim tests.
 - **2026-12-13 · [Windows QDMA](host/qdma_abi/)** — Offline descriptor and streaming ring tests in C17.
 - **2026-12-14 · [C3 / P5](c3/)** — Dual-PF experiments, receive limits, diagnostics and reset handling.
+- **2026-12-15–16 · [D8 / P9](d8/)** — One hour of bidirectional 100GbE on a standalone board. Separate host test confirmed two Gen3 x8 links with read-only access.
 
 ## 许可 / Licensing
 
