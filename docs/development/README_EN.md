@@ -136,7 +136,22 @@ Vivado routed all 508,948 routable nets without routing errors. Setup and hold s
 |---:|---:|---:|---:|
 | +0.019 ns | +0.004 ns | 0.000 ns | +1.066 ns |
 
-DRC reported no errors or critical warnings. The 18 critical CDC source/destination pairs and three TIMING-7 clock pairs were all present in D8S1. The global clock routing guidance warning is still under independent review, and 371 QDMA methodology findings remain to be checked individually. The card still runs the previous image.
+DRC reported no errors or critical warnings. The 18 critical CDC source/destination pairs and three TIMING-7 clock pairs were all present in D8S1.
+
+## 16 December · Checking clock routing after warning 35-4475
+
+Vivado issued global clock routing guidance warning `35-4475` during incremental implementation. I reopened the final routed DCP and checked every net without using cached results.
+
+| Check | Result |
+|---|---|
+| Routing status | `ROUTED_FULLY=1`, `ERRORS_IN_ROUTES=0` |
+| Clock definitions and periods | All 70 matched the original report |
+| Global clock nets | All 10,546 `GLOBAL_CLOCK` records showed `ROUTED` |
+| Independent STA and DRC | All four margins above matched. DRC again reported no errors or critical warnings. |
+
+Vivado could not replay one TX optimization from the reference design. The worst setup and hold slacks across the 2,323 affected registers were both positive. With the clock definitions, routing and timing checked independently, I accepted this route and kept the warning in the log.
+
+The next pass covers the paths behind 371 QDMA methodology findings. The board still runs the previous image.
 
 ## Next steps
 

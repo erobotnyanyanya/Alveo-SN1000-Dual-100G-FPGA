@@ -5,7 +5,7 @@
 
 **最终实现报告已出，508,948 条可布网络全部布通，布线错误为零。** 布线后的 WNS 为 +0.019 ns，WHS 为 +0.004 ns，和首轮估值一致。最小脉宽裕量为 0.000 ns，最小总线偏斜裕量为 +1.066 ns。实卡还没写入这版固件。
 
-DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的端组合、3 组 TIMING-7 时钟对均无新增。全局时钟布线引导警告还在独立核查，371 条 QDMA 方法学提示待逐条复测。
+DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的端组合、3 组 TIMING-7 时钟对均无新增。重新打开最终 DCP，不用缓存重查全部网络，独立 STA 和 DRC 结果与原报告一致。保留 [35-4475 警告及复查记录](../docs/development/)，这版布线可以接受。371 条 QDMA 方法学提示已开始逐路径复核。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
@@ -14,7 +14,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–11 结果 |
+| 检查 | 阶段 2–12 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -61,9 +61,9 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 11 · Final implementation report.** Vivado routed all 508,948 routable nets with zero routing errors. Post-route WNS was +0.019 ns and WHS was +0.004 ns, matching the first-pass estimates. Minimum pulse-width slack was 0.000 ns. Minimum bus skew slack was +1.066 ns. DRC reported no errors or critical warnings.
+**Stage 12 · Independent post-route checks.** Vivado routed all 508,948 routable nets with zero routing errors. Post-route WNS was +0.019 ns and WHS was +0.004 ns, matching the first-pass estimates. Minimum pulse-width slack was 0.000 ns. Minimum bus skew slack was +1.066 ns. DRC reported no errors or critical warnings.
 
-Compared with D8S1, there were no new pairs among the 18 critical CDC source/destination pairs or the three TIMING-7 clock pairs. The global clock routing guidance warning is under independent review. All 371 QDMA methodology findings still need individual checks. D8S2 has yet to run on the card.
+Compared with D8S1, there were no new pairs among the 18 critical CDC source/destination pairs or the three TIMING-7 clock pairs. Reopening the final DCP and checking all nets without cached results confirmed full routing. Independent STA and DRC runs reproduced the original results. The [review of warning 35-4475](../docs/development/README_EN.md) explains why the route was accepted with the warning on record. A path-by-path review of the 371 QDMA methodology findings is underway. D8S2 has yet to run on the card.
 
 At the original clock targets, Vivado estimated +0.014 ns WNS after placement. The first routing pass reported 0 ns for both TNS and THS.
 
