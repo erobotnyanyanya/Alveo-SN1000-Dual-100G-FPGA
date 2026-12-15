@@ -2,7 +2,7 @@
 
 个人独立开发，GPT-6.3 Astra 辅助 · A solo project developed with assistance from GPT-6.3 Astra
 
-[中文](#中文) · [English](#english) · [眼图 / Eye scans](docs/development/eye2/receivers.png) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
+[中文](#中文) · [English](#english) · [踩坑记 / Bring-up notes](docs/bring-up/) · [眼图 / Eye scans](docs/development/eye2/receivers.png) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
 ## 自研 FPGA 实测双口 100G · Dual 100GbE on a custom FPGA design
 
@@ -56,6 +56,12 @@ I connected the two ports on one SN1000 with an OM4 cable. With the host data pa
 两路主机数据通路无需 Arm 转发。控制接口运行在 125 MHz，两个 CMAC 分别使用约 322.266 MHz 的时钟。两个端点各自声明最高 Gen4 x8，共用插槽 PERST#，FLR 关闭。主机要同时看到两路，需要支持对应的 x8+x8 拆分。
 
 独立光测时主机链路和数据使能均关闭。光测每帧有 8192 字节 AXI 数据，估算线速时计入以太网开销，按 8216 字节计算。D8 主机路径配置的帧长范围为 64–1518 字节。
+
+### 上板前先看 VCCINT
+
+同一张卡，我先后测到约 0.72 V 和 0.85 V。DS12 黄灯熄灭后连续十次仍读到 0.721 V。**D8 只在 0.85 V 工作点做过实卡验证。** 电压不符或读数不可信时，先暂停加载和压力测试。板管刷写仅为备用方向，尚未执行。
+
+[查看电压时间线、旧工程时序对照、排查步骤和板管回退条件 →](docs/bring-up/)
 
 ### 从源码构建 D8
 
@@ -127,6 +133,12 @@ Windows initially saw one device. With x8+x8 bifurcation enabled in the BIOS, bo
 Each endpoint advertises up to Gen4 x8. Both share slot PERST# and have FLR disabled. The host must support x8+x8 bifurcation to enumerate both. Control runs at 125 MHz. Each CMAC has its own nominal 322.265625 MHz clock. Neither host path requires Arm software forwarding.
 
 The standalone optical engine runs with the host links and data paths disabled. Each test frame carries 8192 AXI bytes. The wire-rate estimate uses 8216 bytes including Ethernet overhead. The host path is configured for frames of 64–1518 bytes.
+
+### Check VCCINT before hardware testing
+
+I observed both 0.72 V and 0.85 V on this card. Ten readings still showed 0.721 V after the yellow DS12 LED went out. **D8 was tested on hardware at the 0.85 V operating point only.** I pause loading and stress tests if the rail differs or the reading is uncertain. Controller flashing remains an untried contingency.
+
+[See the voltage timeline, earlier timing comparison, triage and recovery plan →](docs/bring-up/#english)
 
 ### Build D8
 

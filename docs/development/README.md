@@ -25,6 +25,10 @@
 
 调试接口也影响了实验顺序。11 月 15 日整理了 [SmartLynq 双层转接板](../../hardware/adk2-2l/)的制板文件，这一版只做过静态检查。11 月 24 日的一次外部直连尝试停在 JTAG 扫描，未能加载待测设计。那轮的收发帧数只能记为“未测”。把它写成零丢包或者光口失败，都会误导后续排查。
 
+### 12 月 12–13 日：先查清楚 0.72 V 和 0.85 V
+
+在 Windows 里看到设备后，我发现核心电压只有约 0.72 V。之后板管的 501 帧有效回包与 FPGA SysMon 读数吻合。一次整卡重启后读数回到约 0.85 V，原因仍待定位。两次启动的结果让我把上电电压检查放到了光测之前。[开发踩坑记](../bring-up/)整理了失败的对照和未执行的板管维护方案。
+
 ### 12 月 13 日：从不锁定，到帧全对却仍有误码
 
 **先缩小问题范围。** OPT2 的 PMA 内回环能够通过，接上 OM4 后却没有取得块锁定。测试中分别检查了模块管理状态、低功耗请求、端口对应关系和 RS-FEC 设置。还用不同的闪灯节奏核对挡板，确认逻辑口 0 对应 QSFP2，逻辑口 1 对应 QSFP1。后面的统计都按挡板标记报告，避免替换错方向的模块。
@@ -108,6 +112,10 @@ The same research trail led through SN1000, SN1022, U45N and au45n. To port the 
 The early [store-and-forward design](../../optics/rtl/sn1000_forward_path.sv) waits for an entire frame before releasing it. This costs buffering and latency, but makes the failure cases easy to observe. If the final beat reports an error, reset arrives mid-frame or the FIFO fills, does a partial frame escape? The [testbench](../../optics/tb/tb_forward.sv) uses lengths including 60, 64, 65, 100, 1514 and 9214 bytes. A 64-byte frame fits one 512-bit beat, while 65 bytes requires a second beat. These sizes describe the early simulation. D8's host path is configured for 64–1518 bytes.
 
 Debug access shaped the schedule too. The [two-layer SmartLynq adapter](../../hardware/adk2-2l/) fabrication set dates to 15 November and has static checks only. One direct-connect attempt on 24 November stopped at the JTAG scan before the test image could load. Both frame counts were recorded as unmeasured. That run established nothing about packet loss or optical link quality.
+
+### 12–13 December · Two voltage levels on one card
+
+Windows could see the endpoints while the core rail was near 0.72 V. Later, 501 valid controller replies agreed with SysMon. The rail returned to about 0.85 V after one card restart. The cause remains open. I now check the rail before optical tests. The [bring-up notes](../bring-up/#english) include failed controls and the untried controller maintenance plan.
 
 ### 13 December · Every frame arrived, but one lane needed constant correction
 
