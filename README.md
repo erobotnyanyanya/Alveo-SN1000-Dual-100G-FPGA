@@ -36,6 +36,12 @@ We connected the two ports on one SN1000 with an OM4 cable. With the host data p
 
 **[阅读完整开发实录](docs/development/)**　为什么 2,048 帧全对仍要换模块？半小时长测通过后为什么还要改 RTL？从双 PF 走到双 x8，解决了哪些问题？
 
+### 一个插槽，两条链路 · PCIe 3.0 x16 → 4.0 x8×2
+
+两个光口同时往主机送数据，原来的 Gen3 x16 单方向只有约 126 Gb/s。于是有了个想法：**把 16 条 lane 分给两个 PCIe 硬核，让每个 100G 口独享一条 Gen4 x8。** 两路都协商到 Gen4 时，扣除编码开销后的单向带宽合计约 252 Gb/s。
+
+实卡最初只看到一个设备。调整 BIOS 的 x8+x8 拆分后，Windows 识别出两个独立端点。两路实际均为 Gen3 x8，主机同向 200G 仍待验证。[看设计图、带宽计算和上机过程 →](docs/pcie/)
+
 ### D8 怎么连接
 
 | 逻辑端口 | 挡板标记 | 主机硬核 | 主机接口 | 本地队列 |
@@ -98,6 +104,12 @@ The second goal is to expose each port independently to Windows. C3 explored a d
 D8 identifies the design, P9 the source snapshot and R4 the implementation used on hardware. This independent project builds on Xilinx OpenNIC Shell and Taxi. See [upstream sources and licensing](NOTICE.md).
 
 **[Read the engineering diary](docs/development/#english)** for the lane that needed constant correction despite perfect frame counts, the 32-bit limit that forced an RTL change, and the move from two PFs to two x8 endpoints.
+
+### One slot, two links · PCIe 3.0 x16 → 4.0 x8×2
+
+The original Gen3 x16 host link offered about 126 Gb/s in one direction. What if each 100GbE port had its own PCIe block and eight lanes? **D8 gives each port a Gen4-capable x8 link.** At Gen4 the pair offers about 252 Gb/s in one direction after line coding.
+
+Windows initially saw one device. With x8+x8 bifurcation enabled in the BIOS, both endpoints enumerated at Gen3 x8. Sustained 200 Gb/s host RX remains unverified. [See the design and bandwidth calculation →](docs/pcie/#english)
 
 ### Architecture
 
