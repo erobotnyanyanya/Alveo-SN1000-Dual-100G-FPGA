@@ -1,24 +1,26 @@
 # Alveo SN1000 · Dual 100GbE FPGA
 
+个人独立开发，GPT-6.3 Astra 辅助 · A solo project developed with assistance from GPT-6.3 Astra
+
 [中文](#中文) · [English](#english) · [眼图 / Eye scans](docs/development/eye2/receivers.png) · [开发实录](docs/development/) · [Engineering diary](docs/development/#english) · [D8 RTL](d8/p9/src/open_nic_shell.sv) · [Build](#build-d8) · [Test records](d8/results/) · [ADK2](hardware/adk2-2l/)
 
-## 自研 FPGA 实测双口 100G · Dual 100GbE on our custom FPGA design
+## 自研 FPGA 实测双口 100G · Dual 100GbE on a custom FPGA design
 
 > The card currently supports a 1x100GbE network configuration via Port 1 only.
 >
 > — Xilinx, [Alveo SN1000 SmartNICs Data Sheet · DS989 v1.4 · 2022-04-22 · p. 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1)
 
-**2022 年，Xilinx 只列出 Port 1 的单口 100GbE 配置。我们用自研的 D8 FPGA 设计，让两个口同时满载超过一小时。**
+**2022 年，Xilinx 只列出 Port 1 的单口 100GbE 配置。我用自研的 D8 FPGA 设计，让两个口同时满载超过一小时。**
 
-我们用一根 OM4 光纤直连同一张 SN1000 的两个光口，由 FPGA 发包并逐帧校验。两个方向各约 100 Gb/s，同时满载至少 **3,604.983 秒**。每方向 55 亿帧，合计 **110 亿帧**，内容错误和 FCS 错误均为零。测试期间主机数据通路关闭。[查看实测计数](d8/results/endurance_verified.txt) · [看排查过程](docs/development/)
+我用一根 OM4 光纤直连同一张 SN1000 的两个光口，由 FPGA 发包并逐帧校验。两个方向各约 100 Gb/s，同时满载至少 **3,604.983 秒**。每方向 55 亿帧，合计 **110 亿帧**，内容错误和 FCS 错误均为零。测试期间主机数据通路关闭。[查看实测计数](d8/results/endurance_verified.txt) · [看排查过程](docs/development/)
 
-**Xilinx documented support for Port 1 only in 2022. Our custom D8 FPGA design ran both 100GbE ports at line rate for over an hour.**
+**Xilinx documented support for Port 1 only in 2022. My custom D8 FPGA design ran both 100GbE ports at line rate for over an hour.**
 
-We connected the two ports on one SN1000 with an OM4 cable. With the host data paths disabled, the FPGA generated and verified **5.5 billion frames each way** at approximately 100 Gb/s per direction, with zero payload or FCS errors. [See the counters](d8/results/endurance_verified.txt) · [Read the engineering diary](docs/development/#english)
+I connected the two ports on one SN1000 with an OM4 cable. With the host data paths disabled, the FPGA generated and verified **5.5 billion frames each way** at approximately 100 Gb/s per direction, with zero payload or FCS errors. [See the counters](d8/results/endurance_verified.txt) · [Read the engineering diary](docs/development/#english)
 
-**关于官方支持**　[AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)中的 2×100G QSFP28 描述了板卡接口。仅凭这一项，无法确认 AMD 官方固件支持两口同时跑满 100GbE。上述结果仅适用于我们实测的 D8 设计。
+**关于官方支持**　[AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)中的 2×100G QSFP28 描述了板卡接口。仅凭这一项，无法确认 AMD 官方固件支持两口同时跑满 100GbE。上述结果仅适用于这个 D8 实测版本。
 
-**Official support**　The [AMD product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28 under board specifications. That entry alone does not establish support for simultaneous line rate on both ports with AMD firmware. These measurements apply to our D8 design.
+**Official support**　The [AMD product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) lists 2×100G QSFP28 under board specifications. That entry alone does not establish support for simultaneous line rate on both ports with AMD firmware. These measurements apply to the tested D8 design.
 
 ## 中文
 
@@ -36,9 +38,11 @@ We connected the two ports on one SN1000 with an OM4 cable. With the host data p
 
 **[阅读完整开发实录](docs/development/)**　为什么 2,048 帧全对仍要换模块？半小时长测通过后为什么还要改 RTL？从双 PF 走到双 x8，解决了哪些问题？
 
-### 一个插槽，两条链路 · PCIe 3.0 x16 → 4.0 x8×2
+### 一个插槽，两条链路 · 自研双 Gen4 x8
 
-两个光口同时往主机送数据，原来的 Gen3 x16 单方向只有约 126 Gb/s。于是有了个想法：**把 16 条 lane 分给两个 PCIe 硬核，让每个 100G 口独享一条 Gen4 x8。** 两路都协商到 Gen4 时，扣除编码开销后的单向带宽合计约 252 Gb/s。
+[AMD 原厂规格](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)列出两种主机连接方式，**Gen3 x16 或单路 Gen4 x8**。两者单向带宽都约为 126 Gb/s。我当时想到，既然一个 Gen4 x8 端点只用八条 lane，能不能用另外八条再做一个端点，让两个光口各走一条 Gen4 x8？
+
+我在 D8 中用两个 PCIe 硬核实现了这个方案。两路都协商到 Gen4 x8 时，扣除线路编码开销的理论单向带宽合计约 252 Gb/s。
 
 实卡最初只看到一个设备。调整 BIOS 的 x8+x8 拆分后，Windows 识别出两个独立端点。两路实际均为 Gen3 x8，主机同向 200G 仍待验证。[看设计图、带宽计算和上机过程 →](docs/pcie/)
 
@@ -105,9 +109,11 @@ D8 identifies the design, P9 the source snapshot and R4 the implementation used 
 
 **[Read the engineering diary](docs/development/#english)** for the lane that needed constant correction despite perfect frame counts, the 32-bit limit that forced an RTL change, and the move from two PFs to two x8 endpoints.
 
-### One slot, two links · PCIe 3.0 x16 → 4.0 x8×2
+### One slot, two links · Custom dual Gen4 x8 design
 
-The original Gen3 x16 host link offered about 126 Gb/s in one direction. What if each 100GbE port had its own PCIe block and eight lanes? **D8 gives each port a Gen4-capable x8 link.** At Gen4 the pair offers about 252 Gb/s in one direction after line coding.
+[AMD specifies](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) **Gen3 x16 or a single Gen4 x8** for the host connection. Both offer about 126 Gb/s per direction. I wondered if I could use the other eight lanes for a second Gen4 x8 endpoint and give each optical port its own link.
+
+I implemented that idea in D8 using two PCIe blocks. If both negotiate Gen4 x8, their combined theoretical ceiling after line coding is about 252 Gb/s per direction.
 
 Windows initially saw one device. With x8+x8 bifurcation enabled in the BIOS, both endpoints enumerated at Gen3 x8. Sustained 200 Gb/s host RX remains unverified. [See the design and bandwidth calculation →](docs/pcie/#english)
 
@@ -147,7 +153,7 @@ The project is under p9/build/au45n/open_nic_shell/. The final files are p9/r4/n
 
 ### What has been verified
 
-- **Standalone optics, 15 December 2026.** We fitted one **Finisar FTLC9559REPM** transceiver in each port of the same SN1000 and connected QSFP1 directly to QSFP2 with a **Corning OM4 12-fiber MPO patch cable**. Both directions sustained simultaneous load for at least 3604.983 seconds. Each receiver verified 5.5 billion frames with zero FCS errors, corrected FEC codewords or uncorrectable codewords. The modules had already been initialized. Flash boot and a shorter test were checked separately.
+- **Standalone optics, 15 December 2026.** I fitted one **Finisar FTLC9559REPM** transceiver in each port of the same SN1000 and connected QSFP1 directly to QSFP2 with a **Corning OM4 12-fiber MPO patch cable**. Both directions sustained simultaneous load for at least 3604.983 seconds. Each receiver verified 5.5 billion frames with zero FCS errors, corrected FEC codewords or uncorrectable codewords. The modules had already been initialized. Flash boot and a shorter test were checked separately.
 - **Read-only host test, 16 December 2026.** Both endpoints negotiated Gen3 x8. Neither optical port achieved PCS lock during the subsequent observation window. P10 / D8S1 investigates cold-start behavior. Gen4 negotiation, physical host DMA throughput, a Windows network interface and VM passthrough remain unverified.
 - **Timing limits.** The original R4 run used the 0.85 V device model, with +0.023 ns setup and +0.004 ns hold slack. Review 18 Critical CDC findings and external reset, GPIO and UART timing assumptions. Recheck timing for every implementation.
 - **Public rebuild coverage.** A clean checkout produced the Vivado project with the same 84 source, constraint and IP references. The dual-endpoint simulation passed with freshly generated CDC and crossbar netlists. The public checks also passed on the original routed R4 reports, bitstream and probes. A complete new synthesis-to-bitstream run from this checkout remains unverified. Hardware results below belong to the original R4 run.

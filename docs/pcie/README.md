@@ -1,4 +1,4 @@
-# PCIe 3.0 x16 → 4.0 x8×2
+# D8 · 自研双 Gen4 x8 方案 / Custom dual Gen4 x8 design
 
 [中文](#中文) · [English](#english) · [D8 RTL](../../d8/p9/src/open_nic_shell.sv) · [Host test](../../d8/results/host-links.txt)
 
@@ -6,9 +6,11 @@
 
 ### 一个插槽，能不能让两个光口各走一半？
 
-在早期双 PF 设计里，Windows 可以分别识别两个功能。可一旦两个 100G 口同时往主机送数据，它们就要争用同一条 Gen3 x16 链路。即使驱动和队列都足够快，单方向的带宽也不够。
+[Xilinx DS989 表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)和 [AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)列出的主机接口是 **Gen3 x16 或单路 Gen4 x8**。Gen4 每条 lane 的速率翻倍，使用的 lane 数也减半，所以两种原厂模式的单向带宽上限相同。早期双 PF 设计选用了 Gen3 x16，两个功能共享一条链路。换成单路 Gen4 x8，仍然无法同时把两口的 200 Gb/s 流量送进主机。
 
-于是有了一个看起来有点反直觉的想法。**把一条 x16 拆成两条 x8，让 FPGA 里的两个 PCIe 硬核各带一个光口，并让每条链路都能跑到 Gen4。** 卡仍然只占一个 x16 插槽。主板负责把插槽分成两组，FPGA 负责在每组通道上提供一个可以独立枚举的端点。
+我当时冒出一个念头：**既然单路 Gen4 x8 只需要八条 lane，能不能用另外八条再做一个端点，让两个光口各走一条 Gen4 x8？**
+
+这就是我为 D8 设计的双端点方案。主板将一个 x16 插槽拆为 x8+x8，FPGA 内的两个 PCIe 硬核各带一个光口。上述原厂规格没有列出这种组合。
 
 ### 为什么拆成两半反而有机会更快？
 
@@ -16,7 +18,8 @@
 
 | 主机侧连接 | 每条链路 | 同方向合计 | 两口同时接收时 |
 |---|---:|---:|---|
-| 原方案 Gen3 x16 | 126.0 Gb/s | 126.0 Gb/s | 两口共用 126.0 Gb/s |
+| 原厂 Gen3 x16 | 126.0 Gb/s | 126.0 Gb/s | 两口共享一条链路 |
+| 原厂单路 Gen4 x8 | 126.0 Gb/s | 126.0 Gb/s | 两口共享一条链路 |
 | D8 协商到双 Gen3 x8 | 63.0 Gb/s | 126.0 Gb/s | 每口只有约 63.0 Gb/s |
 | D8 目标双 Gen4 x8 | 126.0 Gb/s | 252.1 Gb/s | 每口各有约 126.0 Gb/s |
 
@@ -53,9 +56,11 @@ QSFP1 ↔ CMAC1 ↔ Host1 / PF0 ↔ X0Y0 ↔ lanes  8–15 ↔ host x8 B
 
 ### Could each port take half the slot?
 
-In the early dual-PF design, Windows could address two functions, but both ports shared one Gen3 x16 link. When both 100GbE ports receive into host memory at once, even an ideal driver cannot fit both streams through that link.
+[Table 1 in Xilinx DS989](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) and the [AMD product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) list **Gen3 x16 or a single Gen4 x8** for the host connection. Gen4 doubles the rate per lane but uses half as many lanes in this configuration. Both options have the same one-way bandwidth ceiling. My early dual-PF design used Gen3 x16. Moving to one Gen4 x8 link would still leave too little bandwidth for simultaneous 100GbE reception on both ports.
 
-The idea was to **give each optical port its own PCIe block and eight lanes, with each link capable of Gen4**. The card still occupies one x16 slot. The motherboard exposes two x8 root ports through bifurcation, and the FPGA presents a separate endpoint on each half.
+I had a thought. **If one Gen4 x8 endpoint needs only eight lanes, could the other eight serve a second endpoint so each optical port gets its own link?**
+
+I implemented this in D8 using two FPGA PCIe blocks and x8+x8 bifurcation on the motherboard. This dual-endpoint arrangement goes beyond the host configurations listed in those specifications.
 
 ### Where does the extra bandwidth come from?
 
@@ -63,7 +68,8 @@ These one-way ceilings use lane count × transfer rate × 128/130. Transaction h
 
 | Host connection | Per link | Aggregate in one direction |
 |---|---:|---:|
-| Original Gen3 x16 | 126.0 Gb/s | 126.0 Gb/s |
+| AMD Gen3 x16 | 126.0 Gb/s | 126.0 Gb/s |
+| AMD single Gen4 x8 | 126.0 Gb/s | 126.0 Gb/s |
 | D8 at the negotiated Gen3 x8×2 | 63.0 Gb/s | 126.0 Gb/s |
 | D8 target Gen4 x8×2 | 126.0 Gb/s | 252.1 Gb/s |
 
@@ -77,6 +83,6 @@ The [top level](../../d8/p9/src/open_nic_shell.sv) connects QSFP2 to X0Y1 on lan
 
 ### What happened on the host?
 
-Windows initially showed just one device. After we set the slot to x8+x8 in the motherboard BIOS and rebooted, both endpoints appeared. On this boot, 65:00.0 mapped to QSFP1 and 66:00.0 to QSFP2. Addresses can change across hosts.
+Windows initially showed just one device. After I set the slot to x8+x8 in the motherboard BIOS and rebooted, both endpoints appeared. On this boot, 65:00.0 mapped to QSFP1 and 66:00.0 to QSFP2. Addresses can change across hosts.
 
 The [project checks](../../d8/results/project.txt) confirm two Gen4-capable x8 endpoints. The [host snapshot](../../d8/results/host-links.txt) shows two negotiated Gen3 x8 links. The next test needs a Gen4 host with x8+x8 bifurcation, negotiated speed and width for both endpoints, and simultaneous measurements of DMA completions, host bytes and drops. Host paths were disabled during the [one-hour optical run](../../d8/results/endurance_verified.txt). Sustained 200 Gb/s host RX remains unverified.

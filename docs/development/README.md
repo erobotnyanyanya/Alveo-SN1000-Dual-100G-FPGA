@@ -9,7 +9,7 @@
 
 当时翻到的 [Xilinx DS989 v1.4（2022 年 4 月 22 日）](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1)有个耐人寻味的细节。第一页说这张卡有两个 QSFP28 接口，紧接着写明当时只支持通过 Port 1 的单路 100GbE 配置。翻到[第二页表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，两种 SN1022 型号的名称旁又都标着 2×100G。
 
-这两条信息在 2022 年就同时出现了。[AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)上的 2×100G QSFP28 也只说明接口规格。要确认官方固件是否支持双口同时满载，还需要明确的配置说明。我们想验证的是另一个问题：自己开发 FPGA 数据通路，能不能把这张卡的两个光口同时跑到 100 Gb/s？为此，我们让两个口互为对端，给每一帧编上序号，再把两边的收发计数对起来。
+这两条信息在 2022 年就同时出现了。[AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)上的 2×100G QSFP28 也只说明接口规格。要确认官方固件是否支持双口同时满载，还需要明确的配置说明。我想验证的是另一个问题：自己开发 FPGA 数据通路，能不能把这张卡的两个光口同时跑到 100 Gb/s？为此，我让两个口互为对端，给每一帧编上序号，再把两边的收发计数对起来。
 
 2026 年 11 月 10 日整理公开资料时，能找到双口设计、可生成的工程和不同条件下的上板记录。那一轮调研中，始终缺少一份把几件事放在一起的记录：**哪一版设计、两口如何连接、两个方向重叠跑了多久、每端发出多少帧、对面究竟收对多少帧。** 这也是这个项目想补上的内容。
 
@@ -65,6 +65,8 @@ C1 至 C3 先处理复位和时钟。C1 用组合信号驱动 CMAC 复位同步�
 
 早期设计让两个物理功能共用主机侧 QDMA 和 PCIe Gen3 x16。按每条通道 8 GT/s 和 128b/130b 编码计算，单方向上限为 8 × 16 × 128/130 ≈ 126 Gb/s，还要扣除事务和 DMA 开销。一口发、一口收会分别占用 PCIe 两个方向，而两口同时向主机接收需要在同一方向承载约 200 Gb/s。前一种测试无法回答后一种负载能否跑满。
 
+原厂还列出单路 Gen4 x8，单向带宽上限与 Gen3 x16 相同。我想到把插槽的两组 lane 各接一个 PCIe 硬核，给每个口一条独立链路。这个想法后来在 [D8 双 Gen4 x8 方案](../pcie/)中实现。
+
 C4 把端口选择、队列归属和启停顺序明确下来。发出 STOP 后还要等已接收的数据排空。D8 进一步将两个端口拆成独立的[主机端点](../../d8/p9/src/utility/d8_endpoint.sv)，每端各有 PF0、队列 0 和自己的时钟域。两个端点都以 Gen4 x8 为目标。达到 Gen4 时每路的编码后上限约 126 Gb/s。若仍协商到 Gen3，每路约 63 Gb/s，拆分本身不会提高总带宽。
 
 主机现在可以分别观察两路的进度，但共享插槽复位仍会同时影响两端。[双端点仿真](../../d8/sim/tb.sv)覆盖了停止、单端重启、背压和错误长度。405 次模拟 BAR2 读取还包含刻意跨越更新时刻的快照，检查软件能否拒绝前后不一致的数据。QDMA 硬核以接口模型代替，真实 DMA 仍待上机验证。
@@ -91,7 +93,7 @@ Windows 上的只读检查确认 [两个端点均为 Gen3 x8](../../d8/results/h
 
 The first page of [Xilinx DS989 v1.4, dated 22 April 2022](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1), describes two QSFP28 connections and then limits the supported 100GbE configuration to Port 1. On the next page, [Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) labels both SN1022 SKUs as 2×100G.
 
-Both statements appeared in the same 2022 document. The 2×100G QSFP28 entry on [AMD’s product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) describes the interfaces. It does not establish whether AMD firmware supports simultaneous line rate on both ports. We set out to see whether our own FPGA datapath could sustain 100 Gb/s on each port at the same time. We connected the ports to each other, numbered the frames and compared each transmitter’s count with the opposite receiver’s verified total.
+Both statements appeared in the same 2022 document. The 2×100G QSFP28 entry on [AMD’s product page](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) describes the interfaces. It does not establish whether AMD firmware supports simultaneous line rate on both ports. I set out to see whether my own FPGA datapath could sustain 100 Gb/s on each port at the same time. I connected the ports to each other, numbered the frames and compared each transmitter’s count with the opposite receiver’s verified total.
 
 The initial research on 10 November 2026 turned up dual-port designs, buildable projects and hardware reports from different setups. What remained hard to find in that survey was a single account tying together the design revision, cabling, time under simultaneous load, transmitted frame counts and the number of frames verified at each receiver. This project aims to make that experiment reproducible.
 
@@ -101,7 +103,7 @@ That led to two paths that can be exercised separately. An FPGA generator and ch
 
 ### November · Two cages, two transceiver designs
 
-The same research trail led through SN1000, SN1022, U45N and au45n. To port the design, we compared the hardware resources that each example actually instantiated. The pinned Taxi AU45N example enabled the GTY side. The second port uses GTM, with different primitives, reset behavior and calibration. The project drew on the dual-CMAC organization in OpenNIC Shell and treated the two transceiver and clock paths separately.
+The same research trail led through SN1000, SN1022, U45N and au45n. To port the design, I compared the hardware resources that each example actually instantiated. The pinned Taxi AU45N example enabled the GTY side. The second port uses GTM, with different primitives, reset behavior and calibration. The project drew on the dual-CMAC organization in OpenNIC Shell and treated the two transceiver and clock paths separately.
 
 The early [store-and-forward design](../../optics/rtl/sn1000_forward_path.sv) waits for an entire frame before releasing it. This costs buffering and latency, but makes the failure cases easy to observe. If the final beat reports an error, reset arrives mid-frame or the FIFO fills, does a partial frame escape? The [testbench](../../optics/tb/tb_forward.sv) uses lengths including 60, 64, 65, 100, 1514 and 9214 bytes. A 64-byte frame fits one 512-bit beat, while 65 bytes requires a second beat. These sizes describe the early simulation. D8's host path is configured for 64–1518 bytes.
 
@@ -141,6 +143,8 @@ The [eight EYE2 receiver plots](eye2/receivers.png) come from one OM4 session wi
 C1 through C3 tackled clocks and resets first. C1 drove the CMAC reset synchronizer from combinational logic. C2 added a 125 MHz register. C3 released the CMAC first, waited eight more cycles and passed the wrapper reset through four synchronization stages. A second reset crossing changed from a one-cycle pulse to a [request and acknowledgement](../../c3/n6_arm_reset.sv), making receipt in the other clock domain observable. C3 reached offline implementation.
 
 The early design put both physical functions on one host QDMA and a Gen3 x16 link. After line coding, that is roughly 8 × 16 × 128/130 ≈ 126 Gb/s per direction, before transaction and DMA overhead. Sending on one port while receiving on the other uses opposite PCIe directions. Receiving at 100 Gb/s on both ports demands about 200 Gb/s in the same direction. A successful test of the former cannot establish the latter.
+
+The other factory option, a single Gen4 x8 link, has the same one-way ceiling as Gen3 x16. My idea was to use both groups of eight lanes with separate PCIe blocks, one per optical port. That became the [D8 dual Gen4 x8 design](../pcie/#english).
 
 C4 made queue ownership, port selection and start/stop ordering explicit. A stop request has to allow accepted data to drain. D8 then gave each port its own [host endpoint](../../d8/p9/src/utility/d8_endpoint.sv), PF0, queue 0 and clock domain. Each targets Gen4 x8, about 126 Gb/s after line coding. At Gen3 each x8 link has about 63 Gb/s. Splitting the slot alone does not increase aggregate bandwidth.
 
