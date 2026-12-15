@@ -4,6 +4,7 @@
 !/README_EN.md
 !/docs/development/README_EN.md
 !/docs/bring-up/README_EN.md
+!/docs/pcie/README_EN.md
 !.gitignore
 !/.gitattributes
 !/LICENSES/*.txt

@@ -74,5 +74,5 @@ If the rail keeps coming up at 0.72 V, I’ll check the following before touchin
 
 - **Perfect payloads can hide heavy correction.** In [OPT5](../development/README_EN.md) all 2,048 frames per direction passed while one channel accumulated nearly two million symbol errors in 30 seconds. I now compare per-lane deltas, corrected codewords, FCS and payloads.
 - **A running clock can coexist with a dead link.** The [30-second Windows observation](../../d8/results/host-optics.txt) showed roughly 322 MHz on both MACs without PCS lock or FEC alignment. A [later controller read](../../d8s1/#english) showed both LPMode pins high. Log module presence, reset and LPMode alongside PCS and FEC status.
-- **Check speed as well as endpoint count.** The [two x8 endpoints](../pcie/#english) negotiated Gen3 on this host. Enumeration verified bifurcation. Throughput still needs DMA measurements.
+- **Check speed as well as endpoint count.** The [two x8 endpoints](../pcie/README_EN.md) negotiated Gen3 on this host. Enumeration verified bifurcation. Throughput still needs DMA measurements.
 - **An hour can wrap a 32-bit frame count.** Reconcile the [725 samples](../../d8/results/counters.txt) by counter width, timestamp and direction after traffic drains. Sequential JTAG reads also introduce sampling skew.

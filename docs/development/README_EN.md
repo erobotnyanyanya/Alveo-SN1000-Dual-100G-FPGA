@@ -1,6 +1,6 @@
 # SN1000 development log
 
-[中文](README.md) · [Project home](../../README_EN.md) · [Board bring-up](../bring-up/README_EN.md) · [PCIe topology](../pcie/#english) · [Test records](../../d8/results/)
+[中文](README.md) · [Project home](../../README_EN.md) · [Board bring-up](../bring-up/README_EN.md) · [PCIe topology](../pcie/README_EN.md) · [Test records](../../d8/results/)
 
 On 15 December 2026 the card verified 11 billion frames in an hour at dual 100GbE line rate. The next day Windows found both PCIe endpoints but neither receiver locked. The bitstream was the same. The modules had been initialized before the first run and stayed powered during reconfiguration.
 
@@ -63,7 +63,7 @@ C1 through C3 tackled clocks and resets first. C1 drove the CMAC reset synchroni
 
 The early design put both physical functions on one host QDMA and a Gen3 x16 link. After line coding, that is roughly 8 × 16 × 128/130 ≈ 126 Gb/s per direction, before transaction and DMA overhead. Sending on one port while receiving on the other uses opposite PCIe directions. Receiving at 100 Gb/s on both ports demands about 200 Gb/s in the same direction. A successful test of the former cannot establish the latter.
 
-The other factory option, a single Gen4 x8 link, has the same one-way ceiling as Gen3 x16. I split the slot into two x8 links in the BIOS and assigned X0Y0 to QSFP1 and X0Y1 to QSFP2. Each block has its own QDMA instance with a 512-bit interface at 250 MHz. That became the [D8 dual Gen4 x8 design](../pcie/#english).
+The other factory option, a single Gen4 x8 link, has the same one-way ceiling as Gen3 x16. I split the slot into two x8 links in the BIOS and assigned X0Y0 to QSFP1 and X0Y1 to QSFP2. Each block has its own QDMA instance with a 512-bit interface at 250 MHz. That became the [D8 dual Gen4 x8 design](../pcie/README_EN.md).
 
 C4 made queue ownership, port selection and start/stop ordering explicit. A stop request has to allow accepted data to drain. D8 then gave each port its own [host endpoint](../../d8/p9/src/utility/d8_endpoint.sv), PF0, queue 0 and clock domain. Each targets Gen4 x8, about 126 Gb/s after line coding. At Gen3 each x8 link has about 63 Gb/s. Splitting the slot alone does not increase aggregate bandwidth.
 
