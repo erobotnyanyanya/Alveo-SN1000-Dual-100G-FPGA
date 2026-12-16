@@ -295,6 +295,8 @@ One experiment would be to wait until both modules are ready, then restart only 
 
 For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from the D8S2 idle captures.
 
+<a id="d8s3"></a>
+
 ## D8S3 · A single RX restart on QSFP2
 
 The fraction of corrected codewords fell from 48.84% to 22.06% across four D8S2 captures without intervention. A lower count after a restart alone would therefore tell us little about the effect of the restart. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
@@ -318,6 +320,12 @@ Vivado completed top-level `synth_design` with no errors or critical warnings. I
 The 32-bit codeword counters wrapped twice during the five-minute D8S2 capture. To exercise that boundary in simulation, I drove the actual D8S3 RTL with synthetic counters that rolled over at 2³². The test followed the snapshots through the clock-domain handshake and two 48-word AXI reads with backpressure. Python verified the readback against the expected values.
 
 The board still runs D8S2. This simulation checks the measurement path. It gives no hardware result for the effect of an RX restart on CH1.
+
+### Reproducing the experiment
+
+The [D8S3 overlay and testbenches](../../d8s3/README_EN.md) include a synthetic UART peer. It answers the first ID query with an invalid ID, then returns a valid one on retry. This exercises the readiness gate without distributing board captures. The RX controller, AXI readback and UART tests all passed in XSim.
+
+Vivado hit an access violation while reading IP constraints after synthesis. A fresh process loaded the saved netlist to retry the link step. Placement and routing results are still pending.
 
 ## Next steps
 
