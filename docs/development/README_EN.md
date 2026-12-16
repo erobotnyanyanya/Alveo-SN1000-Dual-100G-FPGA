@@ -255,20 +255,23 @@ FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This 
 
 All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
 
-### Repeat capture with the cabling and FPGA state unchanged
+### Three idle captures after one cold boot
 
-I left the cables in place and repeated the idle measurement without reloading the FPGA. Both windows below were recorded after the same cold boot. The counters cover QSFP1 → QSFP2.
+These three read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
 
 | Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
 |---|---:|---:|---:|---:|
 | 60.004 s | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
 | 60.002 s | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
+| 60.016 s | 370,478,084 / 1,172,185,805 | 31.61% | 0 | Not reported |
 
-Both receivers showed lock in 61/61 samples per window. In each run the corrected count increased in all 60 intervals. Every symbol error mapped to QSFP2 RX CH1. In the reverse direction, corrected and uncorrectable codeword counts and symbol error counts were unchanged.
+Both receivers remained locked throughout all three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
 
-VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
+The fraction of corrected codewords fell to **31.61%**, but the count increased in all 60 intervals of each capture. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
 
-**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** Neither capture used test traffic. These measurements do not distinguish a module fault from a cable or receiver fault.
+During the first two captures, VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
+
+**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the three captures. These measurements do not distinguish a module fault from a cable or receiver fault.
 
 ### Comparing the two D8S2 startup traces
 
@@ -285,7 +288,9 @@ The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The tra
 
 CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
 
-For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from both D8S2 idle captures.
+One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. The current image has no external trigger for that operation. This experiment has not been run.
+
+For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from the D8S2 idle captures.
 
 ## Next steps
 
