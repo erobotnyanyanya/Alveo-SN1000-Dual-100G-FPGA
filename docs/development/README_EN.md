@@ -516,6 +516,16 @@ This run added commands to invalidate the hardware and credit contexts. PORT0 st
 
 One frame consumed just one entry in each receive ring. The next check is whether the remaining state reflects descriptors waiting for packets or DMA operations still in flight.
 
+<a id="d8s4-255-model"></a>
+
+### KMDF 0.9.6.2 · Modeling 255 frames per direction
+
+The single-frame run left PORT0 RX W1 at `0x300` after STOP. To get a baseline for comparison, the new driver samples RX state before the first frame. The FPGA design stays at D8S4.
+
+The experimental Windows driver built offline. The model covered 255 frames per direction, 510 in total, each 64 bytes long, with a completion for each frame. All 8,690 queue fault-injection cases, 101,740 frame checks and 138 deployment error cases passed.
+
+This build has yet to run on the card. The model cannot establish whether the hardware queues drain after 255 frames.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

@@ -38,6 +38,8 @@ With [KMDF 0.9.6.0](../docs/development/README_EN.md#d8s4-cq-ack), both 64-byte 
 
 [KMDF 0.9.6.1](../docs/development/README_EN.md#d8s4-rx-w1) passed one 64-byte DMA frame each way, including both CQ ACK and STOP marker checks. TX status and credit counts cleared on both endpoints. PORT0 RX W1 still read `0x300`, and PORT1 did not reach the final check. Both mappings remain in place. Queue drain and sustained throughput are unverified.
 
+The [KMDF 0.9.6.2 offline test](../docs/development/README_EN.md#d8s4-255-model) covers 255 frames per direction and adds an RX status sample before the first frame. Hardware drain remains unverified.
+
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
 ## Build
