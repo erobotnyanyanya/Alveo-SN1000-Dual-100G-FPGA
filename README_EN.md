@@ -144,7 +144,7 @@ These screenshots come from the saved dashboards for the standalone OM4 test on 
 | 2026-11-15 | [Two-layer ADK2 adapter](hardware/adk2-2l/README_EN.md) · [Fabrication ZIP](hardware/adk2-2l/ADK2-SmartLynq-2L-Gerber.zip) · [BOM](hardware/adk2-2l/BOM.csv), static checks only |
 | 2026-12-13 | [Store-and-forward and optical tests](optics/), [offline Windows QDMA tests](host/qdma_abi/) |
 | 2026-12-14 | [C3 dual-PF implementation](c3/), offline only |
-| 2026-12-15 | [D8](d8/) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
+| 2026-12-15 | [D8](d8/README_EN.md) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
 | 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/) read board controller status. [D8S2](d8s2/#english) added module initialization. |
 
 P9 is the D8 source snapshot and R4 is the build tested on hardware. D8S1 (P10) adds diagnostics and D8S2 (P11) adds automatic module initialization.

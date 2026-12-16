@@ -1,6 +1,6 @@
 # SN1000 bring-up notes · Tracking down a 0.72 V core rail
 
-[中文](README.md) · [Project home](../../README_EN.md) · [Development log](../development/README_EN.md) · [D8 project](../../d8/) · [Implementation report](../../d8/results/implementation.txt)
+[中文](README.md) · [Project home](../../README_EN.md) · [Development log](../development/README_EN.md) · [D8 project](../../d8/README_EN.md) · [Implementation report](../../d8/results/implementation.txt)
 
 **Measure VCCINT before loading D8.** The only operating point tested for this build is 0.85 V. If you see 0.72 V or can’t get a reliable reading, leave D8 unloaded and hold off on DMA and dual-port stress tests.
 
