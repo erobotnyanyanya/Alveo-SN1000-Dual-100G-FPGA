@@ -59,7 +59,7 @@ After a 30-second shutdown with AC still connected, both endpoints responded to 
 
 Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/#english)
 
-The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. An [independent timing check](docs/development/README_EN.md#d8s3) on the reopened checkpoint confirmed 19 ps of setup slack and just 1 ps of hold slack. The D8S3 build passed offline verification. Flash programming has started. Readback verification and the cold-boot test on CH1 are still pending.
+The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. An [independent timing check](docs/development/README_EN.md#d8s3) on the reopened checkpoint confirmed 19 ps of setup slack and just 1 ps of hold slack. An independent flash readback verified the D8S3 image. The FPGA has yet to load it. The next full power cycle will test boot from flash, enumeration of both PCIe endpoints and the effect on CH1 corrections.
 
 ## Build D8
 

@@ -368,9 +368,17 @@ The D8S3 candidate and D8S2 recovery image were assembled locally from an existi
 
 Both host endpoints negotiated Gen3 x8. Both links were up and idle on three consecutive checks. The module initialization record matched the baseline from the same boot. VCCINT ranged from 0.847 to 0.850 V.
 
-A fresh backup of the first 40 MiB of FPGA configuration flash matched the archived D8S2 contents byte for byte. Separate reads of the first 4 KiB and the last sector in the update range also matched. D8S3 programming has started. Post-write verification is pending.
+A fresh backup of the first 40 MiB of FPGA configuration flash matched the archived D8S2 contents byte for byte. Separate reads of the first 4 KiB and the last sector in the update range also matched.
 
-The next test starts with a full power cycle and a D8S3 boot from flash. The two 60-second idle windows bracket the QSFP2 RX restart request. Each has its own counter baseline. A separate 300-second live readout will track CH1 symbol errors and corrected FEC codewords afterwards. On D8S2 the correction rate fell even without a reset, so a lower rate in the second window alone would tell us little.
+### D8S3 flash programming and independent readback
+
+Vivado erased, programmed and verified 567 sectors of 64 KiB each in the FPGA boot region over SPI x4. The operation took 11 minutes 35 seconds.
+
+A separate read of the first 40 MiB matched the D8S3 payload byte for byte over the first 37,129,784 bytes. The remaining 4,813,256 bytes matched the pre-update backup, including the unused tail of the last rewritten sector.
+
+The host stayed up throughout the update. Windows logged no new WHEA events or bug checks. The JTAG session ended without forcing an FPGA reload.
+
+After a full power cycle, the first checks will be whether D8S3 boots automatically from flash and whether both PCIe endpoints enumerate at the expected speed and width. The two 60-second idle windows bracket the QSFP2 RX restart request. Each has its own counter baseline. A separate 300-second live readout will track CH1 symbol errors and corrected FEC codewords afterwards. On D8S2 the correction rate fell even without a reset, so a lower rate in the second window alone would tell us little.
 
 ### Reading the reset count
 
