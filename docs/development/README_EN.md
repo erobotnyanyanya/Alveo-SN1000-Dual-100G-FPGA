@@ -171,7 +171,13 @@ The D8S2 image ends partway through a flash sector. Since an erase affects the e
 
 I checked the JTAG USERCODE before switching to the temporary SPI bridge. It matched D8S1. VCCINT measured 0.847–0.850 V, both endpoints negotiated Gen3 x8 and both drivers reported normal status. Windows logged no WHEA events from host boot through this check.
 
-The same checks will be repeated after the update. The flash backup procedure had started at this point. No sectors had been erased or programmed.
+The same checks will be repeated after the update.
+
+## 16 December · Backup verified before programming D8S2
+
+I compared the 40 MiB backup from the temporary SPI bridge with the verified readback from the previous D8S1 write. Every byte matched. I also reread the first 4 KiB and the last sector separately. Both matched, and the host logged no WHEA events or unexpected restarts after the bridge came up.
+
+Those checks cover D8S1. Programming D8S2 has started. Program/Verify and the full readback are still pending, and hardware testing has yet to begin.
 
 ## Next steps
 
