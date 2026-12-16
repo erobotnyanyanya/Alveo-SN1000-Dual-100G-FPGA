@@ -1,12 +1,32 @@
-# Windows QDMA · Offline ABI tests
+# Windows QDMA 离线测试 · 早期双 PF 方案
 
-Run both commands from this directory in a Windows shell with Visual Studio C++ x64 build tools installed.
+**[English →](README_EN.md)** · [项目首页](../../README.md) · [PCIe 拆分](../../docs/pcie/) · [D8 基线](../../d8/)
+
+跑完 [example.c](example.c)，会看到两个口的 `RSS[0]` 都是 0，打印出来的队列号却一个是 0，一个是 64。换到 D8，两个口又都用 QID 0。差别在于队列号归哪套 QDMA 管。
+
+| 挡板光口 | 早期双 PF · 共用一条 Gen3 x16 和一套主机 QDMA | D8 · 两个独立的 Gen4 x8 端点（设计上限） |
+|---|---|---|
+| QSFP2 | PF0 · 起始 QID 0 | PORT 0 · X0Y1 · 本地 PF0 / QID 0 |
+| QSFP1 | PF1 · 起始 QID 64 | PORT 1 · X0Y0 · 本地 PF0 / QID 0 |
+
+早期方案给每个 PF 留了 64 个队列号。[映射代码](onic_abi.c)把 `index % count` 填进 RSS 表，硬件查表后再加上 `qbase = pf × 64`。示例每个 PF 只开一个队列，所以 PF1 查到的偏移是 0，加上基址才得到 64。
+
+[D8 顶层](../../d8/p9/src/open_nic_shell.sv)给每个口各接了一套 QDMA。主机先选 PCIe 设备，再看这个设备下的 PF 和队列号。要找 QSFP1，就去端点 1 找 PF0。两条链路在测试机上都协商到了 Gen3 x8。
+
+**别把示例打印的 QCONF、RSS 和交换开关偏移拿去写 D8。** 以 BAR2 的 `0x1000` 为例，旧方案在这里给 PF0 配队列基址和数量。[D8 端点](../../d8/p9/src/utility/d8_endpoint.sv)读这个地址时，通路开启返回 1，关闭返回 0。旧例恰好也会打印 `QCONF[1000]=00000001`，只看数值很容易认错。
+
+## 在 Windows 上复测
+
+装好 Visual Studio 的 x64 C++ 构建工具，在本目录打开 PowerShell。脚本会加载编译环境，输出放在 `out/` 下。两项测试都只读写内存里的模拟数据，不用插卡或安装驱动。
 
 ~~~powershell
 .\test.cmd
 .\test_ring.cmd
 ~~~
 
-第一项用 C17 编译描述符编解码、RSS 和端口映射测试，随后执行合成数据示例。第二项检查收发环回绕、写回和所有权转换。生成文件放在 out 目录。测试只操作内存，无需板卡或内核驱动。
+[第一项](test.cmd)用 C17 编译[描述符编解码和端口映射测试](test_abi.c)，通过后再跑示例。[头文件](onic_abi.h)里用定长字节数组表示描述符和完成项。示例最后一行的 1,514 字节来自手工构造的完成项，全程没有发包。
 
-复测覆盖 32,768 个 RSS 用例、512 个队列号和 210,000 对收发操作。示例来自早期双 PF 方案，D8 则有两个独立端点，每个端点只有 PF0。请勿沿用示例中的寄存器映射操作 D8。
+- `PASS OpenNIC ABI` 覆盖两种旧版标识、两个 PF、每个 PF 1–64 个队列和 128 个 RSS 表项，共 32,768 种组合。另测了 1,455 种发送长度、1,459 种接收长度和 0–511 的队列号。这里遍历的是字段取值，示例并没有开 512 个队列。
+- `PASS offline ST rings` 来自[第二项](test_ring.cmd)。脚本先用 MSVC 的 `/kernel` 选项把 [ABI](onic_abi.c) 和[环管理代码](ring.c)编成目标文件，随后在用户态运行[收发环测试](test_ring.c)。
+
+[环接口](ring.h)把描述符和完成项分开管理。测试特意让两边的有效槽数对不上，比如描述符环有 7 个槽，完成环只有 4 个。完成环已经绕回开头时，描述符环还没走到底，正好能查出误用同一个索引的情况。三组配置共跑 210,000 对收发操作，检查写回、完成项颜色位和缓冲区归属，另测 7 种故障。实卡上的 DMA 同步和停队排空还得单独验证。
