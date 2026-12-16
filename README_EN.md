@@ -16,7 +16,7 @@ Back in the host, Windows found both PCIe endpoints but neither receiver locked.
 |---|---|
 | QSFP28 | Both ports at line rate over a single OM4 cable, with the modules initialized before the run |
 | Host PCIe | [Windows enumerated two Gen3 x8 links](d8/results/host-links.txt) with x8+x8 bifurcation enabled. Dual Gen4 x8 and 200 Gb/s host DMA remain untested. |
-| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. Both receivers locked in the 60 s and 300 s idle captures. A later cold boot succeeded but showed substantial FEC correction in one direction. |
+| Module startup | D8S3 booted from flash on restart and cleared LPMode on both modules. Neither receiver logged a correction during the five-minute idle check. AC removal was not confirmed. |
 | Onboard Arm | A separate x8 link is reserved for Arm. Work on that interface starts after dual-port bring-up and the Windows driver. |
 
 > **Check VCCINT before loading D8.** This build was timed and tested at 0.85 V. The same card has also come up at 0.72 V. After the yellow DS12 LED went out, I took ten readings. All ten were 0.721 V. [Bring-up notes](docs/bring-up/README_EN.md)
@@ -59,7 +59,9 @@ After a 30-second shutdown with AC still connected, both endpoints responded to 
 
 Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/#english)
 
-The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. An [independent timing check](docs/development/README_EN.md#d8s3) on the reopened checkpoint confirmed 19 ps of setup slack and just 1 ps of hold slack. An independent flash readback verified the D8S3 image. The FPGA has yet to load it. The next full power cycle will test boot from flash, enumeration of both PCIe endpoints and the effect on CH1 corrections.
+The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. An [independent timing check](docs/development/README_EN.md#d8s3) on the reopened checkpoint confirmed 19 ps of setup slack and just 1 ps of hold slack.
+
+After the host restarted, D8S3 loaded from flash and both PCIe links came up at Gen3 x8. **QSFP2 recorded zero corrections even before the RX restart.** The next 60 seconds were clean too, as was a separate five-minute check on both ports. [These idle measurements](docs/development/README_EN.md#d8s3-restart) did not reproduce the CH1 fault, so they cannot tell us whether retraining clears it.
 
 ## Build D8
 

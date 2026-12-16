@@ -25,6 +25,8 @@ To run one test, replace `check` with its name.
 
 The controller issues one request per trial. The CMAC watchdog can retry after 750 ms, so the request count alone cannot tell us how many times the receiver restarted.
 
+[First board run](../docs/development/README_EN.md#d8s3-restart) · `BOTH_CLEAN`. QSFP2 recorded no corrections in either idle window. The CH1 fault was absent before the reset request, so this run cannot establish whether the reset helps.
+
 ## Build a bitstream
 
 Run from the repository root with Python 3.10+ and Vivado on PATH, or pass `--vivado` with the executable path. The reference toolchain is Vivado 2026.2 with device support for `xcu26-vsva1365-2L-e` and licenses for bitstream generation with QDMA 5.1 and CMAC UltraScale+ 3.1. Keep the output path short, ASCII only and free of spaces.

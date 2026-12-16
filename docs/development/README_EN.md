@@ -344,7 +344,7 @@ All 511,410 routable nets were fully routed with zero routing errors. The first 
 
 Each host endpoint uses a separate Gen4 x8 PCIe block and eight GTY lanes. Apart from feedback to the pulse register itself, the new reset pulse drives only the RX reset synchronizer on logical port 0 (QSFP2). The external datapath reset inputs for both transmitters and the QSFP1 receiver are tied low. There is no direct connection to PCIe.
 
-The worst slack across 247 snapshot paths between clock domains was +2.287 ns. The CDC report flagged the same 18 critical destinations as D8S2. The routed netlist tells us where the pulse goes. Its effect on CH1 still needs a board test.
+The worst slack across 247 snapshot paths between clock domains was +2.287 ns. The CDC report flagged the same 18 critical destinations as D8S2. The routed netlist tells us where the pulse goes. Testing its effect on CH1 required a board run.
 
 ### Rechecking the routed checkpoint
 
@@ -378,7 +378,22 @@ A separate read of the first 40 MiB matched the D8S3 payload byte for byte over 
 
 The host stayed up throughout the update. Windows logged no new WHEA events or bug checks. The JTAG session ended without forcing an FPGA reload.
 
-After a full power cycle, the first checks will be whether D8S3 boots automatically from flash and whether both PCIe endpoints enumerate at the expected speed and width. The two 60-second idle windows bracket the QSFP2 RX restart request. Each has its own counter baseline. A separate 300-second live readout will track CH1 symbol errors and corrected FEC codewords afterwards. On D8S2 the correction rate fell even without a reset, so a lower rate in the second window alone would tell us little.
+<a id="d8s3-restart"></a>
+
+### D8S3 boots from flash and CH1 stays quiet
+
+The host restarted without a separate FPGA reload. AC removal was not confirmed. Two reads returned `DONE=1`, `EOS=1`, `BOOT_STATUS=1` and `USERCODE=0x44385333`. Windows enumerated both endpoints at Gen3 x8. The read-only diagnostic driver worked on both, and both QSFP28 modules left low-power mode automatically.
+
+The controller reached `phase=10` after issuing one QSFP2 RX restart request. It saw RX reset, no TX reset and an estimated 2 ms to regain lock.
+
+| Idle window | Receiver | Codeword delta | Corrected | Uncorrectable | Symbol errors across four lanes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 60 s before request | QSFP2 | 1,171,875,000 | 0 | 0 | 0 |
+| 60 s after relock | QSFP2 | 1,171,875,000 | 0 | 0 | 0 |
+| Separate 300 s check | QSFP2 | 5,859,695,703 | 0 | 0 | 0 |
+| Same 300 s check | QSFP1 | 5,859,675,197 | 0 | 0 | 0 |
+
+Both receivers held lock at all 301 samples in the five-minute check. No test traffic was sent. The two QSFP2 windows returned **`BOTH_CLEAN`**. CH1 showed no errors before the request, so this run gives no evidence that the reset cleared the fault.
 
 ### Reading the reset count
 
