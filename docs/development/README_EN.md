@@ -487,7 +487,13 @@ The two new drain controllers had considerably more hold margin. Each uses 43 fl
 
 Three warnings flagged incomplete placement references for global clocks. All 70 final clock definitions matched D8S3 and all 10,579 clock net records showed `ROUTED`. The same 18 destinations still carry critical CDC findings. The RX reset request still reaches only QSFP2. All 247 snapshot paths met timing.
 
-Independent QDMA path checks and local export are in progress. D8S4 has yet to run on the card. Host memory DMA remains untested.
+### D8S4 · QDMA timing review and bitstream verification
+
+All 371 QDMA paths passed the independent check. The minimum slack within that set was +0.191 ns. Worst setup slack across the full design remained +0.019 ns.
+
+The offline build finished with verified BIT, LTX and SPI x4 MCS files. All 37,140,884 bytes of configuration data extracted from the MCS matched the BIT payload. The D8S3 rollback files remain local.
+
+The card still runs D8S3 with both links at Gen3 x8. Windows uses the read-only 0.8.4.0 driver for register capture. The KMDF test package remains uninstalled and host memory DMA is untested.
 
 ## Next steps
 
