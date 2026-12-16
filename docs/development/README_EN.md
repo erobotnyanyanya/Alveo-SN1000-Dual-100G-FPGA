@@ -430,6 +430,20 @@ A user-space probe read 58 words from BAR0 on each endpoint. The two sets matche
 
 The Xilinx driver used for the comparison identifies this version as **EQDMA Soft**. In particular, the C2H buffer size register reads zero at startup. The old QDMA settings cannot be used unchanged when bringing up these queues. These reads did not transfer data to or from host memory.
 
+### D8S3 · BAR0 write and restore test
+
+The Windows user-space test used driver 0.8.3.0 and touched only three entries at the ends of the BAR0 tables on each PF0. Each write was read back immediately. Both endpoints followed the same sequence, with the original values restored in reverse order.
+
+| BAR0 offset | Original | Read after write | Restored |
+| --- | ---: | ---: | ---: |
+| `0x23C` | 511 | 257 | 511 |
+| `0x240` | 511 | 513 | 511 |
+| `0xAEC` | 0 | 2048 | 0 |
+
+A separate read of 58 words per endpoint matched all 116 pre-test values. Both links remained at Gen3 x8. Windows logged no WHEA events during this boot.
+
+The test submitted no queue work, transferred no data to or from host memory and sent no traffic. The host stayed up and flash was untouched. The KMDF checks ran offline. The WDF test package was built but has not been installed.
+
 ### D8S4 · Queue shutdown
 
 The new shutdown sequence sends a 64-byte marker in one beat and checks both completion (CMPT) and queue status (QSTS) before declaring the queue stopped.
