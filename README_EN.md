@@ -14,7 +14,7 @@ With a custom bitstream on the `xcu26-vsva1365-2L-e`, **both ports sustained 100
 |---|---|
 | QSFP28 | Both ports at line rate over a single OM4 cable, with the modules initialized before the run |
 | Host PCIe | [Windows enumerated two Gen3 x8 links](d8/results/host-links.txt) with x8+x8 bifurcation enabled. Dual Gen4 x8 and 200 Gb/s host DMA remain untested. |
-| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. Both receivers showed lock in every sample across separate 60 s and 300 s idle captures. |
+| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. Both receivers locked in the 60 s and 300 s idle captures. A later cold boot succeeded but showed substantial FEC correction in one direction. |
 | Onboard Arm | A separate x8 link is reserved for Arm. Work on that interface starts after dual-port bring-up and the Windows driver. |
 
 > **Check VCCINT before loading D8.** This build was timed and tested at 0.85 V. The same card has also come up at 0.72 V. After the yellow DS12 LED went out, I took ten readings. All ten were 0.721 V. [Bring-up notes](docs/bring-up/README_EN.md)
@@ -58,7 +58,7 @@ The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado progr
 
 GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. Each receiver showed lock in 61/61 samples over 60 seconds and 301/301 samples in a separate 300-second capture on the same FPGA boot. Neither port recorded any new corrected or uncorrectable FEC codewords or lane symbol errors. No test frames were sent. [Idle link counters](d8s2/#english)
 
-After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. The FPGA image and optical link status for this boot are still being checked.
+After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **The first check after this power cycle showed substantial FEC correction in one direction.** Full counts are pending.
 
 ## Build D8
 

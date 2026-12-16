@@ -7,7 +7,15 @@
 
 整机完全断电再开机，Windows 重新枚举出两个 `10EE:9048`，分别挂在两个独立的 PCIe 根端口下。两端最高都支持 Gen4 x8，这次实际协商到的都是 **Gen3 x8**。只读诊断驱动 0.8.0.0 两边都显示 OK，问题码均为 0。
 
-Windows 记录了一次非正常关机，`BugcheckCode=0`，没找到对应的 WHEA 或 BugCheck 事件。板端还在核对这次加载的 FPGA 版本和两个光口的状态。前面 60 秒和 300 秒的空闲测试都在这次断电之前。
+Windows 记录了一次非正常关机，`BugcheckCode=0`，没找到对应的 WHEA 或 BugCheck 事件。60 秒和 300 秒两轮空闲测试都在这次断电之前。
+
+### D8S2 断电后能自己起来了，单向 FEC 纠错偏多
+
+这次整机断电再开机，没发过 FPGA 重载命令。SmartLynq 读到 `USERCODE=0x44385332`、`DONE=1`、`EOS=1`、`BOOT_STATUS=1`，确认是 D8S2 从 Flash 自动启动。
+
+启动记录里第一条 `0x41` 消息长 19 字节。两个口第一次查模块 ID 时板管都回了 `0x05`，各自动重读一次就拿到了完整的模块身份信息。两边 GPIO 都从 `0x9C` 变为 `0x99`，读回 `LPMode=0`。
+
+**这次冷启动后，一个方向出现了大量 FEC 纠错。** 之前两个空闲窗口里纠错计数没涨，这次刚开始看就发现了差异。完整计数还在采集，暂时不能判断有没有不可纠正码字或丢帧。
 
 ### 断电前的 FPGA 单独重载
 
@@ -70,7 +78,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–24 结果 |
+| 检查 | 阶段 2–25 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -84,7 +92,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 | 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
 | 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
 | FPGA 重载后的模块状态 | 两口 LPMode 均为低电平 |
-| PCS、FEC 及流量 | 双口空闲检查通过，吞吐待测 |
+| PCS、FEC 及流量 | 断电前双口空闲检查通过，冷启动后单向大量纠错，吞吐待测 |
 
 ### 引脚电平、链路锁定和实际收包分开看
 
@@ -118,11 +126,19 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 24 · Windows enumeration after a full power cycle**
+**Stage 25 · Cold boot confirmed, FEC corrections observed in one direction**
 
 After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
 
-Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. FPGA image identification and optical link checks for this boot are still pending. Both idle captures (60 s and 300 s) predate the power cycle.
+Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. Both idle captures (60 s and 300 s) predate the power cycle.
+
+### D8S2 boots from flash after a power cycle
+
+No FPGA reload command was issued after power-up. SmartLynq read `USERCODE=0x44385332`, `DONE=1`, `EOS=1` and `BOOT_STATUS=1`, confirming that D8S2 booted automatically from flash.
+
+The initial `0x41` message was 19 bytes long. On each port the controller returned `0x05` on the first module ID read. One automatic retry per port returned complete identification data. Both GPIO values changed from `0x9C` to `0x99`, with `LPMode=0` on both modules.
+
+**The first optical check after power-up showed substantial FEC correction in one direction.** Neither idle capture before the power cycle showed any increase in corrected codewords. Full counters are pending, so there is no conclusion yet about uncorrectable codewords or frame loss.
 
 **Before the power cycle · Both ports passed two independent idle link checks after a single FPGA reload.**
 

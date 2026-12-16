@@ -233,7 +233,15 @@ No test frames were sent in either window. D8S2 throughput remains unmeasured.
 
 After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
 
-Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. FPGA image identification and optical link checks for this boot are still pending. Both idle captures (60 s and 300 s) predate the power cycle.
+Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. Both idle captures (60 s and 300 s) predate the power cycle.
+
+## 16 December · D8S2 boots from flash after a power cycle
+
+No FPGA reload command was issued after power-up. SmartLynq read `USERCODE=0x44385332`, `DONE=1`, `EOS=1` and `BOOT_STATUS=1`, confirming that D8S2 booted automatically from flash.
+
+The initial `0x41` message was 19 bytes long. On each port the controller returned `0x05` on the first module ID read. One automatic retry per port returned complete identification data. Both GPIO values changed from `0x9C` to `0x99`, with `LPMode=0` on both modules.
+
+**The first optical check after power-up showed substantial FEC correction in one direction.** Neither idle capture before the power cycle showed any increase in corrected codewords. Full counters are pending, so there is no conclusion yet about uncorrectable codewords or frame loss.
 
 ## Next steps
 
