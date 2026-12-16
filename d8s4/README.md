@@ -60,9 +60,9 @@ QDMA 收下这一拍时，包序号和 marker 标志一起写入完成项 FIFO�
 
 [KMDF 0.9.6.7](../docs/development/#d8s4-recovery-board) 首次上机，510 帧校验通过，两端 CQ ACK 和 STOP marker 均通过。两端各读 110 次 RX W1，均为 `0x300`。延后三次复查仍未确认排空，保留双端映射，未执行队列重建和驱动卸载。
 
-[0.9.6.8](../docs/development/#d8s4-wrap-model) 在离线模型中每端追加第 256 帧，检查描述符回绕和完成队列确认。新版尚未上机。
+[0.9.6.8](../docs/development/#d8s4-wrap-model) 每端追加第 256 帧。[实卡双向 512 帧](../docs/development/#d8s4-wrap-board) 全部校验通过，两端 CQ ACK 都到 256，STOP 均通过。描述符索引回绕、credit 归零后，两端各 110 次读回和三次延迟恢复仍见 RX W1 为 `0x300`。两端缓冲区继续保留。QSFP1 有历史失锁标志，保留 `S4_REVIEW_REQUIRED`。
 
-截至目前，**实卡接收队列的安全排空与资源释放尚未最终确认**，重复批次 DMA、队列环回绕、双 Gen4 x8 协商以及持续线速吞吐均未测试。
+接收队列能否安全排空并释放缓冲区仍待确认。重复批次 DMA、双 Gen4 x8 协商和持续吞吐还没测。
 
 ## 编译
 

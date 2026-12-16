@@ -602,7 +602,17 @@ All 110 initial RX W1 reads per endpoint returned `0x300`. Three later checks st
 
 The previous hardware run stopped after 255 frames per endpoint. The new model adds one frame per endpoint to exercise descriptor wrap, advances the completion acknowledgement to 256 and records each recovery stage. If RX W1 still reads `0x300` after wrap, the driver retains both mappings.
 
-The build and offline regression passed. The driver has not been installed. Hardware testing will follow a full power cycle of the host and card.
+The build and offline regression passed.
+
+<a id="d8s4-wrap-board"></a>
+
+### KMDF 0.9.6.8 · Descriptor index wrapped, RX W1 stayed at `0x300`
+
+With the driver installed on both Gen3 x8 endpoints, each port sent 256 frames and received 256 from its peer. All 512 frames of 64 bytes matched. CQ ACK reached 256 on each endpoint and both STOP checks passed. An independent SmartLynq read after the run showed 256 good frames per port.
+
+QSFP1 had a loss-of-lock flag from earlier in the boot, so the original `S4_REVIEW_REQUIRED` result stands. Neither port logged new FEC or FCS errors during the separate pre-test intervals totaling seven minutes, the transfer itself or the 60-second follow-up.
+
+The descriptor index wrapped from 255 to 0 and credits fell to zero. All 110 RX W1 reads on each endpoint still returned `0x300`. Three delayed recovery attempts reproduced the same result. The driver retained both DMA buffers. Queue recreation and driver unload were never reached. This run verified a single descriptor wrap. It did not measure sustained throughput.
 
 ## Next steps
 

@@ -60,9 +60,9 @@ In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 
 
 [KMDF 0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-board) on hardware passed all 510 frame checks and both CQ ACK and STOP marker checks. All 110 initial RX W1 reads on each endpoint returned `0x300`. Three delayed checks still left both mappings on hold. The driver never reached queue recreation or unload.
 
-[0.9.6.8](../docs/development/README_EN.md#d8s4-wrap-model) adds a 256th frame per endpoint in the offline model to exercise descriptor wrap and CQ acknowledgement. The driver has not run on hardware.
+[0.9.6.8](../docs/development/README_EN.md#d8s4-wrap-model) added a 256th frame to exercise descriptor wrap. On the [two Gen3 x8 endpoints](../docs/development/README_EN.md#d8s4-wrap-board), all 512 frames matched. CQ ACK reached 256 on each side and both STOP checks passed. After the index wrapped to zero and credits cleared, RX W1 still read `0x300` in all 110 samples per endpoint and on three delayed recovery attempts. Both buffers remain allocated. QSFP1 retained `S4_REVIEW_REQUIRED` due to an earlier loss of lock.
 
-Safe RX queue drain and buffer teardown on hardware remain **unconfirmed**; repeated DMA batches, ring wraparound, dual Gen4 x8 negotiation, and sustained host throughput have not been tested.
+Safe RX drain and buffer release remain unconfirmed. Repeated DMA batches, Gen4 x8 negotiation on both links and sustained throughput remain untested.
 
 ## Build
 

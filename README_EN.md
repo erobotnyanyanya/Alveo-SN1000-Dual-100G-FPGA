@@ -23,7 +23,7 @@ Back in the Windows host, both PCIe endpoints enumerated after slot bifurcation,
 | Dual 100GbE optics (`D8`) | Concurrent 100 Gb/s line rate in both directions over a single OM4 jumper on a standalone carrier (modules pre-initialized, host DMA off; 5.5B frames/direction). |
 | Host PCIe split (`D8`–`D8S4`) | [Windows enumerated two independent Gen3 x8 endpoints](d8/results/host-links.txt) under `x8+x8` BIOS bifurcation. Dual Gen4 x8 negotiation awaits a Gen4-bifurcating host. |
 | Module startup | D8S1 exposed the cage pins. D8S2 lowered both `LPMode` pins automatically but logged persistent QSFP2 CH1 errors after a cold boot. D8S3 saw no errors even before its RX restart. |
-| Host DMA (D8S4) | [KMDF 0.9.6.7](docs/development/README_EN.md#d8s4-recovery-board) verified 255 frames of 64 bytes each way. Both endpoints passed CQ ACK and STOP marker checks. Safe queue drain and sustained throughput remain unverified. |
+| Host DMA (D8S4) | [KMDF 0.9.6.8](docs/development/README_EN.md#d8s4-wrap-board) verified 256 frames of 64 bytes each way over two Gen3 x8 links. Both descriptor indices wrapped. Safe queue drain and sustained throughput remain unverified. |
 | Onboard Arm SoC | Dedicated internal `PCIe x8` link reserved in top-level RTL without using host slot lanes; Arm software work starts after dual-port Windows driver bring-up. |
 
 <a id="line-rate-test"></a>
@@ -94,7 +94,7 @@ The instructions below build the `D8` baseline (`P9` snapshot). For the `QSFP2` 
 
 The [`D8S4` C2H queue-drain overlay](d8s4/README_EN.md) packages dual-endpoint drain-marker RTL, driver-free XSim suites, and its own bitstream flow. Its lab build passed routing and timing sign-off and boots automatically from flash: `KMDF 0.9.4` first verified WDF buffer setup with [CPU-side frame copies](docs/development/README_EN.md#d8s4-kmdf), and `KMDF 0.9.5` transferred the [first live 64-byte hardware DMA frame each way](docs/development/README_EN.md#d8s4-first-dma) before halting on a pre-ACK `PORT0` context `W4` check.
 
-In the [0.9.6.7 hardware run](docs/development/README_EN.md#d8s4-recovery-board), all 510 frames matched. After STOP, all 110 initial RX W1 reads per endpoint returned `0x300`. Three later checks still could not confirm that the buffers were safe to release. The driver kept both DMA mappings and did not attempt queue recreation or unload.
+In the [0.9.6.8 hardware run](docs/development/README_EN.md#d8s4-wrap-board), all 512 frames matched. Both CQ ACK counts reached 256 and both STOP checks passed. RX W1 stayed at `0x300` after the descriptor indices wrapped and credits reached zero. The driver retained both DMA buffers.
 
 The one-hour optical endurance test ran on the `R4` bitstream built from the original workspace. From a fresh clone of this public repository, Vivado project generation and dual-endpoint XSim simulation have been verified; a full end-to-end synthesis, place-and-route, and bitstream build has not yet been re-run from scratch out of the public clone.
 
