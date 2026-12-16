@@ -32,6 +32,8 @@ D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/
 
 换用 KMDF 0.9.5 后，[硬件 DMA 双向各传一帧](../docs/development/#d8s4-first-dma)，每帧 64 字节都与对端发送内容一致。PORT0 在 ACK 前检查完成上下文时发现 W4 不符，未记录实际值。测试停止，两端保留映射，ACK、marker 排空和资源释放均未完成。主机吞吐待测。
 
+[重启后两轮空闲观察](../docs/development/#d8s4-idle-recheck)均无新增错误。QSFP1 首样已有失锁记录、4,009 个已纠正码字和 15 个不可纠正码字，仍需复查。主机数据通道已关闭，未重试 DMA。
+
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
 ## 编译

@@ -586,6 +586,16 @@ Both endpoints reported `H2C CIDX=1` and `C2H CQ PIDX=1`. TX, RX and good frame 
 
 **Both frames passed verification, but the full test failed.** The pre-ACK check on PORT0 found a mismatch in completion context word W4. The actual value was not captured, so the differing bits are unknown. The test stopped before completing the ACK, marker drain or cleanup. Both mappings were retained. No further work was submitted or retried.
 
+<a id="d8s4-idle-recheck"></a>
+
+### D8S4 · Two idle checks after restart, QSFP1 still under review
+
+KMDF 0.9.5.0 loaded on both endpoints after the restart. Windows reported problem code 0 on each. Both PCIe links were up at Gen3 x8, with the host datapaths disabled again.
+
+The first QSFP1 sample already showed a prior loss of lock, 4,009 corrected codewords and 15 uncorrectable codewords. In each of two separate 60-second idle windows, both receivers held lock on all 61 samples. Neither port recorded any additional corrected or uncorrectable codewords, symbol errors or FCS errors.
+
+The samples cannot date the earlier loss of lock or errors, so QSFP1 remains flagged `REVIEW_REQUIRED`. No DMA transfers were retried. The PORT0 pre-ACK W4 mismatch remains unexplained and marker drain is still unverified.
+
 ## Next steps
 
 Resolve the W4 mismatch and verify acknowledgement, queue drain and resource release before testing sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

@@ -32,6 +32,8 @@ Both endpoints passed the [BAR0 and BAR2 checks](../docs/development/README_EN.m
 
 With KMDF 0.9.5, [hardware DMA transferred one 64-byte frame each way](../docs/development/README_EN.md#d8s4-first-dma). Both frames matched. PORT0 failed the pre-ACK comparison of completion context word W4. The actual value was not logged. Testing stopped with both mappings retained and ACK, marker drain and cleanup incomplete. Host throughput remains untested.
 
+[Two idle checks after restart](../docs/development/README_EN.md#d8s4-idle-recheck) showed no new errors. QSFP1 remains under review because the initial sample showed a prior loss of lock, 4,009 corrected codewords and 15 uncorrectable codewords. The host datapaths were disabled and DMA was not retried.
+
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
 ## Build
