@@ -42,6 +42,8 @@ The [KMDF 0.9.6.2 offline test](../docs/development/README_EN.md#d8s4-255-model)
 
 In the [KMDF 0.9.6.2 hardware test](../docs/development/README_EN.md#d8s4-255-hardware), both Gen3 x8 endpoints sent one batch of 255 frames each. All 510 frames (64 bytes each) and their completions matched. Both CQ ACK counts reached 255 and both STOP markers passed. RX W1 still read `0x300` on the first endpoint. Queue drain remains unconfirmed and sustained throughput is untested.
 
+The [KMDF 0.9.6.3 offline regression](../docs/development/README_EN.md#d8s4-staged-go) passed. A single `GO` now has four checkpoints at 1, 32, 128 and 255 cumulative frames per endpoint. This version has not been installed or run on hardware. The 0.9.6.2 run remains in `DMA_HOLD`.
+
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
 ## Build

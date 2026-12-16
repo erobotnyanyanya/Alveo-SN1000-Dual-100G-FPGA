@@ -534,6 +534,16 @@ The hardware RX descriptor fetch index reached 255 and the credit count fell to 
 
 An offline regression test now covers this failure and passes. The card ran only one batch per direction. Repeated DMA and sustained throughput remain untested, and the driver is still experimental.
 
+<a id="d8s4-staged-go"></a>
+
+### KMDF 0.9.6.3 · Four checkpoints in one GO
+
+The 0.9.6.2 hardware run sent all 255 frames per direction in one batch. To see how the receive queues change as descriptors are consumed, 0.9.6.3 splits submission into four stages under one `GO`. Each endpoint reaches cumulative frame counts of **1, 32, 128 and 255**. Both endpoints must pass validation before the next submission. The total stays at 255 frames of 64 bytes per direction.
+
+The test can record up to 15 sets of RX queue observations per endpoint. It also tries an invalidation sequence based on OpenNIC. The idle check requires both endpoints to report idle together on three consecutive samples, followed by an independent recheck.
+
+The offline build and regression suite passed, including 12,608 queue-access fault injections, 102,500 frame checks, 307 deployment error cases and an integration test for the report parser. The driver has not been installed or tested on the card. The 0.9.6.2 hardware run remains in `DMA_HOLD`. Queue drain is still unconfirmed.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
