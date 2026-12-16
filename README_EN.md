@@ -60,7 +60,7 @@ GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modul
 
 After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **Optical link quality failed on repeat testing.** Four separate idle captures after the same cold boot showed corrected codeword fractions of 48.84%, 44.80%, 31.61% and 22.06% at QSFP2 without a receiver restart. These figures are not BER. Corrections continued in every sampling interval. Errors remained concentrated on QSFP2 RX CH1. There were no corrections in the reverse direction and no uncorrectable codewords in either direction. All 71 startup requests matched across the two boots. The cause of the CH1 errors remains open. [Counters and startup timing](d8s2/#english)
 
-[D8S3](docs/development/README_EN.md) adds a single restart of all four QSFP2 GTM RX lanes between two 60-second idle captures. Simulation and pin checks passed. Vivado synthesis is underway. The effect on CH1 corrections remains untested on hardware.
+[D8S3](docs/development/README_EN.md) adds a single restart of all four QSFP2 GTM RX lanes between two 60-second idle captures. Simulation, pin checks and top-level synthesis passed. Vivado is loading and checking the IP cores. The effect on CH1 corrections remains untested on hardware.
 
 ## Build D8
 

@@ -309,7 +309,15 @@ The two independent Gen4 x8 QDMA configurations, CMACs, board controller command
 
 Compare B − A with D − C. Keeping all four snapshots avoids counting across the reset, which could clear a counter and make the error rate appear to drop to zero.
 
-Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. Vivado generated the project, all 88 physical pin checks passed and synthesis started. There are no D8S3 hardware results yet, including whether CH1 corrections stop after the restart.
+Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. All 88 physical pin checks passed after project generation.
+
+### D8S3 synthesis and counter readback
+
+Vivado completed top-level `synth_design` with no errors or critical warnings. IP loading and checks are still in progress. A comparison against the D8S2 (P11) XCI files showed no changes across 841 parameters per QDMA instance or 85 per CMAC. Both QDMAs remain configured for Gen4 x8 (16 GT/s per lane).
+
+The 32-bit codeword counters wrapped twice during the five-minute D8S2 capture. To exercise that boundary in simulation, I drove the actual D8S3 RTL with synthetic counters that rolled over at 2³². The test followed the snapshots through the clock-domain handshake and two 48-word AXI reads with backpressure. Python verified the readback against the expected values.
+
+The board still runs D8S2. This simulation checks the measurement path. It gives no hardware result for the effect of an RX restart on CH1.
 
 ## Next steps
 
