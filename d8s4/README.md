@@ -24,7 +24,7 @@ QDMA 收下这一拍时，包序号和 marker 标志一起写入完成项 FIFO�
 
 主机回收队列前，仍要检查 QDMA 队列错误状态和写回环的归属。
 
-D8S4 实验工程已完成离线构建。[重开检查点复核](../docs/development/#d8s4-route)，全设计建立余量为 19 ps，保持余量只有 1 ps。QDMA 路径已通过复核，原有的 18 个 Critical CDC 目标仍在。实卡还在跑 D8S3，主机 DMA 待测。
+D8S4 实验工程已完成离线构建。[重开检查点复核](../docs/development/#d8s4-route)，全设计建立余量为 19 ps，保持余量只有 1 ps。QDMA 路径已通过复核，原有的 18 个 Critical CDC 目标仍在。[升级前的 D8S3 空闲链路检查](../docs/development/#d8s4-preflight)已完成。D8S4 正在升级，写后校验和主机 DMA 实测均待完成。
 
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 

@@ -493,7 +493,15 @@ All 371 QDMA paths passed the independent check. The minimum slack within that s
 
 The offline build finished with verified BIT, LTX and SPI x4 MCS files. All 37,140,884 bytes of configuration data extracted from the MCS matched the BIT payload. The D8S3 rollback files remain local.
 
-The card still runs D8S3 with both links at Gen3 x8. Windows uses the read-only 0.8.4.0 driver for register capture. The KMDF test package remains uninstalled and host memory DMA is untested.
+<a id="d8s4-preflight"></a>
+
+### A one-minute idle baseline before the D8S4 upgrade
+
+With D8S3 still on the card, both PCIe links negotiated Gen3 x8. Windows used the read-only 0.8.4.0 driver for register capture. Both optical receivers stayed locked for 60 seconds with no test frames sent. Neither port recorded any new corrected or uncorrectable FEC codewords or symbol errors on any lane.
+
+The read-only UMDF 0.8.5 candidate for D8S4 built successfully and passed offline fault injection tests. Its read set covers 95 BAR0 entries and 45 BAR2 entries per endpoint. The KMDF 0.9.4 candidate only exercises buffer management. Neither candidate has been installed. Host memory DMA remains untested.
+
+Offline checks passed for both the D8S4 flash sectors and the D8S3 recovery package. The upgrade is underway. Post-write verification is pending.
 
 ## Next steps
 
