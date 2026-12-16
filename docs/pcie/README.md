@@ -1,10 +1,8 @@
-# SN1000 单槽双端点 · PCIe 3.0 x16 → 4.0 x8 × 2
+# SN1000 单槽双端点架构 · PCIe 3.0 x16 → 4.0 x8 × 2
 
-## [English · Dual PCIe x8 in One Slot →](README_EN.md)
+<a id="english"></a>**[English →](README_EN.md)** · [D8 基线](../../d8/) · [项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt)
 
-[项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt)
-
-早期方案在一套 QDMA 上开两个 PF，按 PF 编号选光口。两个口往主机搬数据时还得挤同一条 Gen3 x16。两个 100G 口一起收包要 200 Gb/s，这条链路单向只有约 126 Gb/s。
+[C3](../../c3/) 在一套主机 QDMA 上开两个物理功能，按 PF0 和 PF1 区分光口。队列分开了，两个口往主机搬数据还得挤同一条 Gen3 x16。两口一起收包，约 200 Gb/s 的流量全压在 C2H 方向，单条链路的上限只有约 126 Gb/s。
 
 [DS989 表 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)和 [AMD 产品页](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html)还列了单路 Gen4 x8。每条 lane 快了一倍，用的 lane 却少了一半，总带宽没变。不过这回只用了半个插槽。剩下八条 lane 刚好能接到另一个 PCIe 硬核上，两个光口就能各走一路了。
 
@@ -12,17 +10,19 @@
 
 [![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](sn1000-pcie.png)](sn1000-pcie.svg)
 
-图中数字对应 [顶层 PCIe 收发总线](../../d8/p9/src/open_nic_shell.sv) 的下标。实线走主机插槽，虚线是独立的板内连接。
+图中编号对应[顶层 RTL](../../d8/p9/src/open_nic_shell.sv) 里 24 路 PCIe 收发总线的下标。实线走主机插槽，虚线留在板内。表中的 refclk 编号对应差分参考时钟 `pcie_refclk_p/n`。
 
 | 接口 | FPGA 侧 | 总线下标 | 参考时钟 | 复位 |
 |---|---|---|---|---|
-| QSFP2 | CMAC0 → [主机端点 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) · X0Y1 | [7:0] | refclk[0] | 插槽 PERST# |
-| QSFP1 | CMAC1 → [主机端点 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) · X0Y0 | [15:8] | refclk[1] | 插槽 PERST# |
-| 板载 Arm | d8_arm · 预留 | [23:16] | refclk[2] | 独立复位 |
+| QSFP2（4 × GTM） | CMAC0 ↔ [主机端点 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) · `PCIE4C_X0Y1` | [7:0] | refclk[0] | 插槽 PERST# |
+| QSFP1（4 × GTY） | CMAC1 ↔ [主机端点 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) · `PCIE4C_X0Y0` | [15:8] | refclk[1] | 插槽 PERST# |
+| 板载 Arm | [d8_arm](../../d8/p9/src/d8_arm.sv) · [`PCIE4C_X0Y2`](../../d8/p9/src/qdma_subsystem/vivado_ip/qdma_no_sriov_1_au45n.tcl) | [23:16] | refclk[2] | 独立复位 |
 
-板载 Arm 的 x8 不占主机插槽的 16 条 lane，也不计入主机带宽。顶层保留了接口，Arm 侧还没开始开发。先做完双 QSFP28 和 Windows 驱动，再接着做 Arm。
+板载 Arm 的 x8 不占主机插槽的 16 条通道，也不计入主机带宽。RTL 已经接上桥接逻辑，AXI-Lite 能返回设计标识和端口号。Arm 软件和业务通路留到双口 QSFP28 和 Windows 驱动稳定后再做。
 
-每个主机端点各有一套 QDMA，都是 PF0、本地队列 0。驱动先选设备，再选队列。每路 AXI-Stream 为 512 位、250 MHz，按每拍全有效算是 128 Gb/s。两路可以[单独启停、排空](../../d8/p9/src/utility/d8_path_epoch.sv)，但拉低插槽 PERST# 会把两边一起复位。
+**驱动先选设备，再选队列。** 两个端点各有一套 QDMA 5.1，都只开 PF0，收发都用本地 QID 0。要找挡板上的 QSFP1，得选逻辑端口 1。主机枚举顺序可能变化，换机器或插槽后可读 [BAR2 + `0x500C`](../../d8/p9/src/utility/d8_endpoint.sv) 核对逻辑端口号。
+
+每路 AXI-Stream 为 512 位、250 MHz，按每拍全有效算是 128 Gb/s，控制接口跑 125 MHz。两边各自[跟踪通路就绪和发送排空状态](../../d8/p9/src/utility/d8_path_epoch.sv)。两端均关闭 FLR，共用插槽 `PERST#`。主板拉低这根复位线，两边一起复位。
 
 ## 同向带宽怎么算
 
@@ -35,15 +35,17 @@ Gen3 每条 lane 跑 8 GT/s，Gen4 跑 16 GT/s。下表按链路宽度 × 每条
 | D8 协商到双 Gen3 x8 | 63.0 Gb/s | 126.0 Gb/s | 每口只有约 63.0 Gb/s |
 | D8 目标双 Gen4 x8 | 126.0 Gb/s | 252.1 Gb/s | 每口各有约 126.0 Gb/s |
 
-一口发、一口收，流量分摊到 PCIe 上下行。两个口同时收进主机，或者同时从主机发出，才会把 200 Gb/s 压在同一方向。拆成两路 Gen3 x8 后，单向合计仍是 126 Gb/s。要到 252.1 Gb/s，两路都得协商到 Gen4 x8。
+一口发、一口收，流量分摊到 H2C 和 C2H。要测同向瓶颈，得让两个口同时往主机收包，或让主机同时往两个口发包。把 Gen3 x16 拆成两条 Gen3 x8，合计仍只有约 126.0 Gb/s。两条链路都协商到 Gen4 x8，同向上限才能翻倍到约 252.1 Gb/s。
 
 ## 第一次上机只认出一个设备
 
-把 BIOS 里对应插槽改成 x8+x8，重启后 Windows 才看到两个端点。[工程配置](../../d8/results/project.txt)里两端最高都是 Gen4 x8，[这台机器](../../d8/results/host-links.txt)上跑到的是双 Gen3 x8。下表地址由主机当次分配，换机器或插槽后要重新核对。
+把 BIOS 里对应插槽改成 `x8+x8` 拆分（Bifurcation），重启后 Windows 才同时认出两个端点。[Vivado 工程记录](../../d8/results/project.txt)列的是配置上限，[主机链路快照](../../d8/results/host-links.txt)记录的是当次协商结果。
 
-| 当次枚举地址 | 挡板光口 | 端点能力 | 实际协商 |
+| 逻辑端口 | 挡板光口 | 端点能力 | 实际协商 |
 |---|---|---|---|
-| 65:00.0 | QSFP1 | Gen4 x8 | Gen3 x8 |
-| 66:00.0 | QSFP2 | Gen4 x8 | Gen3 x8 |
+| PORT 1 | QSFP1 | Gen4 x8 | Gen3 x8 |
+| PORT 0 | QSFP2 | Gen4 x8 | Gen3 x8 |
 
-下一轮换支持 Gen4 和 x8+x8 拆分的平台，先看两边的协商速率和宽度，再让两口同时往主机收包，对照两端 DMA 完成量、主机实收字节和丢包计数。[双口一小时烤机](../../d8/results/endurance_verified.txt)时主机通路关闭，200 Gb/s 主机收包还没实测。
+[D8 双口一小时烤机](../../d8/results/endurance_verified.txt)用的是独立底板，主机 DMA 全程关闭。后来 [D8S4 在双 Gen3 x8 上实测](../development/#d8s4-recovery-board)，两个方向各传 255 帧，每帧 64 字节，510 帧都对了，接收队列能否安全排空还没确认。
+
+下一轮要在支持 Gen4 和 `x8+x8` 拆分的平台上先核对两路协商速率和宽度。等驱动能安全停队并回收资源，再让两个口同时往主机收包，对照 DMA 完成量、主机实收字节和丢包计数。双 Gen4 x8 和主机持续 200 Gb/s 仍待实测。
