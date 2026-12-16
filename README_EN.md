@@ -54,7 +54,7 @@ I shut the host down for 30 seconds with AC still connected. On power-up, both e
 
 The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. Before the update, D8S1 negotiated Gen3 x8 on both links and VCCINT measured 0.847–0.850 V.
 
-The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback is underway. The FPGA has yet to boot D8S2. The next board test will show whether the receivers lock once LPMode goes low.
+The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. The next test will reload the FPGA once from flash while the host stays up, then check LPMode, PCS lock and FEC alignment on both ports.
 
 ## Build D8
 

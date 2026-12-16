@@ -181,7 +181,13 @@ With the D8S1 backup verified, I started programming D8S2.
 
 ## 16 December · D8S2 flash programming and verification
 
-Vivado reported success after 11 minutes 35 seconds for Program/Verify. A separate readback of the full 40 MiB is in progress. The FPGA has yet to boot D8S2.
+Vivado reported success after 11 minutes 35 seconds for Program/Verify. I then read back the entire 40 MiB independently.
+
+## 16 December · Verifying the bytes beyond the payload
+
+The SHA-256 digest of the full readback matched the expected value. I also compared all 4,810,684 bytes after the payload against the D8S1 backup. Every byte matched, including the unused tail of the last programmed sector.
+
+The host boot time stayed the same throughout the update. Windows logged no new WHEA events or bug checks. With the flash contents verified, the next step is a single FPGA reload from flash while the host keeps running.
 
 ## Next steps
 
