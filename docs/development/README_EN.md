@@ -331,7 +331,7 @@ Vivado hit an access violation while reading IP constraints after synthesis. Aft
 
 The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. The public flow places the design from scratch and needs no reference checkpoint.
 
-Vivado flagged two clock routing trees during incremental reuse. The routed checkpoint is being reopened in a separate Vivado process to check every clock and both directions of each CMAC.
+Vivado flagged two clock routing trees during incremental reuse. To check the final routes, I reopened `routed.dcp` in a fresh Vivado process.
 
 ### D8S3 post-route timing
 
@@ -345,6 +345,20 @@ All 511,410 routable nets were fully routed with zero routing errors. The first 
 Each host endpoint uses a separate Gen4 x8 PCIe block and eight GTY lanes. Apart from feedback to the pulse register itself, the new reset pulse drives only the RX reset synchronizer on logical port 0 (QSFP2). The external datapath reset inputs for both transmitters and the QSFP1 receiver are tied low. There is no direct connection to PCIe.
 
 The worst slack across 247 snapshot paths between clock domains was +2.287 ns. The CDC report flagged the same 18 critical destinations as D8S2. The routed netlist tells us where the pulse goes. Its effect on CH1 still needs a board test.
+
+### Rechecking the routed checkpoint
+
+The second timing run reproduced WNS +0.019 ns and WHS +0.001 ns, with TNS and THS both zero. All 10,555 clock nets reported `ROUTED`. Both MACs passed the minimum and maximum delay checks at the inputs and outputs of their RX and TX paths. That resolves the two clock routing concerns from incremental reuse.
+
+All 371 paths flagged by TIMING-16 matched individual paths in the independent timing report. The table gives the minimum slack for each QDMA group.
+
+| QDMA | Minimum slack |
+| --- | ---: |
+| Host 0 | +0.356 ns |
+| Host 1 | +0.310 ns |
+| Onboard | +0.191 ns |
+
+Local bitstream and LTX export has started. The board still runs D8S2.
 
 ### Reading the reset count
 
