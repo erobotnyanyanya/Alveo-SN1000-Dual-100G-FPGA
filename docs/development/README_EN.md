@@ -511,7 +511,19 @@ Before programming, the first 40 MiB matched the previous D8S3 post-write readba
 
 The SPI x4 update covered the first 567 sectors of 64 KiB each. The 37,140,884-byte configuration payload left 18,028 bytes at the end of the last sector, which retained their original contents. After Vivado reported a successful Program/Verify, an independent 40 MiB readback matched the expected contents byte for byte. All 4,802,156 bytes following the payload in that range were unchanged, including the tail of the last sector.
 
-The host stayed up throughout programming and logged no new WHEA events. The programming session is closed. Booting D8S4 from flash and enumerating both endpoints in Windows still need a power cycle. The new drivers remain uninstalled and host memory DMA is untested.
+The host stayed up throughout programming and logged no new WHEA events. The programming session is closed.
+
+<a id="d8s4-boot"></a>
+
+### D8S4 · First boot from flash after host shutdown
+
+D8S4 loaded automatically when the host powered back on. The checks were read-only. Both the initial and final reads returned `USERCODE=0x44385334`, `DONE=1` and `EOS=1`. VCCINT measured 0.850 V. Windows enumerated two independent endpoints, each at Gen3 x8.
+
+Windows crashed once during startup with stop code `0x50`, before the driver change. The cause remains unknown. Successful enumeration afterwards leaves host stability an open question.
+
+Both modules were detected with `LPMode=0`. Each receiver held lock on all 61 samples over 60 seconds at idle. Neither port recorded additional corrected or uncorrectable FEC codewords, lane symbol errors or FCS errors. **The QSFP1 uncorrectable codeword counter read 3 at both ends of the window.** The samples do not establish when those errors occurred.
+
+Results for the UMDF 0.8.5 driver and host memory DMA are pending.
 
 ## Next steps
 
