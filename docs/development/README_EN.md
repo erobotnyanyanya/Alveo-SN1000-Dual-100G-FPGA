@@ -554,6 +554,14 @@ The 15 RX samples per endpoint showed W1 moving from `0x200` to `0x300` on the f
 
 An offline replay and eight negative cases were added. This finite run did not test ring wraparound, sustained throughput or operation as a network adapter.
 
+<a id="d8s4-rx-writeback"></a>
+
+### KMDF 0.9.6.4 · RX writeback and the last entry
+
+The 0.9.6.3 hardware run left RX queue drain unconfirmed on both endpoints. The 0.9.6.4 candidate follows the Windows reference implementation for RX writeback and the final-entry check. It limits the activity threshold based on the actual prefetch depth and samples additional RX counters. The existing safeguards for both endpoints remain in place.
+
+The offline model passed 12,898 access fault injections, 102,500 frame checks and 395 deployment error cases. There are no hardware results for this candidate yet. Queue drain remains unconfirmed and sustained throughput has yet to be measured.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

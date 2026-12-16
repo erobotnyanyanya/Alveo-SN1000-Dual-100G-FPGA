@@ -46,6 +46,8 @@ D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/
 
 [KMDF 0.9.6.3 实卡分段测试](../docs/development/#d8s4-staged-board)在双 Gen3 x8 上每方向各传 255 帧，510 个载荷和对应完成项全部匹配。两端 ACK 和 STOP marker 均通过。首帧时 RX W1 从 `0x200` 变为 `0x300`，最后仍为 `0x300`。排空未确认，队列环回绕和持续吞吐待测。
 
+[KMDF 0.9.6.4 候选版](../docs/development/#d8s4-rx-writeback)调整了接收写回和末项检查，已通过离线测试。队列排空仍待实卡验证。
+
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
 ## 编译
