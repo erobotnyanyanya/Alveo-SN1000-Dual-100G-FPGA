@@ -2,60 +2,84 @@
 
 [中文](README.md) · [Project home](../../README_EN.md) · [Board bring-up](../bring-up/README_EN.md) · [PCIe topology](../pcie/README_EN.md) · [Test records](../../d8/results/)
 
-On 15 December 2026, both ports ran at 100 Gb/s for over an hour and all 11 billion frames checked out. The next day, the same bitstream came up with two working PCIe endpoints and no optical links. One difference was the boot sequence. On the bench, the modules had stayed powered while I reconfigured the FPGA.
+On 15 December 2026, both ports on this SN1000 sustained 100 Gb/s simultaneously for over an hour on a standalone carrier. All 11 billion frames passed verification. The next day, with the same bitstream running in a Windows host, both PCIe endpoints came up but neither optical receiver locked.
+
+One detail stood out when I retraced the bench setup. The card had stayed powered between bitstream loads. Both modules were already initialized by the time the endurance run started.
 
 ## 10 November · Testing both ports without a driver
 
-On 10 November 2026 I went looking for a sustained dual-port test on the SN1000. [Xilinx DS989 v1.4, 22 April 2022](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1) specifies 100GbE on Port 1 only. [Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) lists both SN1022 variants as 2×100G, as does the [board specification](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html).
+On page 1 of [Xilinx DS989 v1.4, 22 April 2022](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=1), Xilinx lists two QSFP28 cages on the card but specifies 100GbE only on Port 1. [Table 1](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2) lists 2×100G interfaces for both SN1022 variants, as does the [board specification](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html).
 
-I could find working designs and photos of boards under test. What I couldn’t reconstruct was how long both ports had been busy at the same time, or how many frames each receiver had actually checked. For this run I kept the build revision, cabling and per-port counters together.
+Dual-port builds and screenshots were easy to find. Few reports gave the RTL revision, cable setup, overlap between full-rate runs and verified frame counts at both ends. I connected the two ports on the same card with a single patch cord and put a sequence number in every frame. Once traffic drained, I could compare each transmitter’s count with the number of frames verified at the opposite receiver.
 
-An empty RX queue in Windows could mean a link never came up, the FPGA dropped a frame or the driver ran out of descriptors. I wanted a test I could run before writing the driver. A patch cable between the two ports and a pair of FPGA packet generators let me send numbered frames in both directions and check them at the other end. Host testing can then start with BAR reads, followed by a single descriptor and its completion, before moving on to sustained traffic.
+The goal was a dual-port 100GbE NIC for Windows. A host RX count of zero would tell me very little on day one. The link might be down, the FPGA might have dropped a frame, or the driver might never have posted a descriptor.
+
+I put the generators and checkers in the FPGA so I could test the optics independently. The plan for Windows was to start with read-only BAR access, follow a single frame from descriptor submission to completion, then move on to sustained traffic.
 
 ## November · Separate GTY and GTM paths
 
-The same research trail led through SN1000, SN1022, U45N and au45n. To port the design, I compared the hardware resources that each example actually instantiated. The pinned Taxi AU45N example used the four GTY lanes on QSFP1. QSFP2 uses four GTM lanes, with different primitives, reset behavior and calibration. I adapted the dual-CMAC layout from OpenNIC Shell, with separate reset and clock paths. Each lane runs at 25.78125 Gb/s NRZ and each CMAC at 322.265625 MHz.
+The card is an SN1022 in the SN1000 family. The reference designs also use names like U45N and `au45n`, so I checked pin assignments and primitive instances. The Taxi AU45N example enables only QSFP1, wired to four GTY lanes. QSFP2 uses four GTM lanes. Bringing up the second port meant changing the primitives, reset sequence and calibration flow.
 
-The early [store-and-forward design](../../optics/rtl/sn1000_forward_path.sv) waits for an entire frame before releasing it. This costs buffering and latency, but makes the failure cases easy to observe. I checked for partial frames on a bad final beat, mid-frame reset and FIFO overflow. The [testbench](../../optics/tb/tb_forward.sv) uses lengths including 60, 64, 65, 100, 1514 and 9214 bytes. A 64-byte frame fits one 512-bit beat, while 65 bytes requires a second beat. These sizes describe the early simulation. D8's host path is configured for 64–1518 bytes.
+I adapted the dual-CMAC structure from OpenNIC Shell and kept the clocks and reset trees separate for each port. All eight lanes run at 25.78125 Gb/s NRZ, feeding two independent CMAC instances clocked at 322.265625 MHz each.
 
-The [two-layer SmartLynq adapter](../../hardware/adk2-2l/README_EN.md) dates to 15 November and has only been checked against the layout. On 24 November a direct connection test stalled during the JTAG scan. The FPGA never loaded the test design, so there were no frame counts to report.
+The first [store-and-forward path](../../optics/rtl/sn1000_forward_path.sv) buffers a whole frame before forwarding it. That costs memory and adds latency, but it lets the receiver discard the entire frame even if the error flag arrives on the last beat.
+
+The [testbench](../../optics/tb/tb_forward.sv) covers backpressure, errors on the final beat and resets halfway through a frame. In the saturation test, it blocks the output and sends 80 frames of 1,500 bytes each. The checks cover whole-frame drops when the buffer fills and recovery once the output can drain.
+
+The bidirectional test uses 60, 64, 65, 100, 1,514 and 9,214-byte frames. On a 512-bit bus, a 64-byte frame fits in one beat. A 65-byte frame needs a second beat for just one byte. The later D8 host path is configured for 64–1518 bytes.
+
+On 15 November I prepared fabrication files for a [two-layer SmartLynq adapter](../../hardware/adk2-2l/README_EN.md). That revision has only had static geometry and connectivity checks. On 24 November a direct connection attempt stalled during the JTAG scan. The test bitstream never loaded, so there are no frame measurements for that attempt.
 
 ## 12–13 December · VCCINT changed between boots
 
-Windows enumerated the card at 0.72 V. I checked SysMon against 501 valid replies from the board controller. Both reported the lower voltage. Removing AC power from the host had left the rail low, yet one restart on the standalone carrier brought it back to 0.85 V. I now [measure VCCINT before enabling traffic](../bring-up/README_EN.md).
+Windows enumerated the card on 12 December even though SysMon reported about 0.72 V on VCCINT. Removing and restoring AC power left the rail at 0.72 V. The next day I saw both voltage levels on the standalone carrier. All 501 valid controller replies in one capture reported 720 mV, in agreement with SysMon. After one card restart the rail was back at 0.85 V. The trigger is still unknown, so I [check VCCINT before running traffic](../bring-up/README_EN.md).
 
 ## 13 December · 2,048 good frames and two million symbol errors
 
-Internal PMA loopback worked in OPT2. With the OM4 cable plugged in, the external link failed to achieve block lock. I checked the module controls, LPMode and RS-FEC settings, then blinked the two LEDs at different rates to make sure I was working on the right port. Logical port 0 turned out to be QSFP2, and port 1 was QSFP1. I’ve used the front-panel labels below.
+OPT2 passed internal PMA loopback but failed to achieve block lock over OM4. I checked module management, `LPMode` and RS-FEC settings, then blinked the two LEDs at different rates to check the port mapping. Logical port 0 is QSFP2 and port 1 is QSFP1. The optical tests below use the front-panel labels.
 
-Reseating the fiber at QSFP1 during OPT4 brought up the external link in both directions. The corrected-codeword count at QSFP2 continued to climb. OPT5 separated the lane counters and localized the symbol errors to receive channel CH2 at QSFP2. These are increments from two observation windows.
+Reseating the MPO connector at `QSFP1` during `OPT4` brought up the external loopback in both directions, yet the FEC corrected-codeword counter on `QSFP2` kept climbing. Adding per-lane symbol error counters in `OPT5` isolated the errors to receive channel `CH2` on `QSFP2`. The table below shows counter deltas from two measurement windows.
 
 | Window | CH2 symbol errors | Corrected codewords | New uncorrectable codewords |
 |---|---:|---:|---:|
 | Idle, 30.006 s | 1,988,864 | 1,979,485 | 0 |
 | Eight short bursts including idle gaps, 30.245 s | 2,003,244 | 1,993,713 | 0 |
 
-In the second window **all 2,048 frames in each direction passed the content check**, with zero new FCS errors on either port. FEC had already repaired errors before the MAC received the frames. A payload-only test would have missed how much correction the link needed.
+In the second window, **all 2,048 frames in each direction passed payload verification**. Neither MAC recorded an FCS error. RS-FEC corrects errors before the MAC sees the frames. Checking just payloads and FCS would have missed two million symbol errors on one lane in half a minute.
 
-Neither port showed sustained errors in electrical loopback. Swapping the OM4 cable and reseating the modules helped, but the counter kept ticking. The receiver reporting errors was on **QSFP2**. The module I swapped next was the transmitter on **QSFP1**.
+The errors showed up on QSFP2 RX CH2. The module I eventually replaced was **the transmitter at the other end, in QSFP1**.
 
-At idle, the correction rate on QSFP2 CH2 dropped from about 30,148 codewords per second to zero. Received power dropped too, from 905 to 758 µW. I should have put the original module back in and repeated the test. Without that last swap, I can’t tell how much of the improvement came from reseating the connection.
+Electrical loopback in each cage failed to reproduce the persistent errors. Changing the OM4 cable and reseating the modules helped, but QSFP2 still logged about 30,148 corrected codewords per second at idle just before the swap. With the new module in QSFP1, the count stopped climbing even as reported RX power fell from 905 µW to 758 µW.
+
+I missed one useful check. I never put the original module back in QSFP1 to see if the errors returned. The improvement could have come from the replacement or simply from reseating the connection.
 
 ## 13 December · The generator ran out of counter bits
 
-OPT6 sent 2.75 billion frames each way in 1,807.520 seconds. Across 364 samples, the symbol error, FEC correction, uncorrectable codeword, FCS and payload error counters all stayed flat.
+Later that night, `OPT6` transmitted 2.75 billion frames in each direction over 1,807.520 seconds. Across 364 polling samples, symbol errors, corrected and uncorrectable FEC codewords, FCS errors, and payload mismatches showed no increase.
 
-Getting from half an hour to an hour took an RTL change. The generator stops when it reaches its frame count. Doubling the Tcl timeout would have added half an hour of idle samples. Running twice would have left a gap while the pipelines drained and the generator restarted.
+The generator stops at its target frame count. Doubling the Tcl wait would have added half an hour of idle samples. Running twice would have left a gap while the pipelines drained and the generator restarted.
 
-Using 8192 AXI bytes per frame and 8216 bytes on the wire including overhead, an hour at 100 Gb/s requires approximately 5,477,117,819 frames per direction. A 32-bit unsigned counter tops out at 4,294,967,295.
+An 8,192-byte AXI-Stream frame takes 8,216 byte times on the wire including the preamble, FCS and interframe gap. An hour at 100 Gb/s takes more frames than a 32-bit counter can hold.
 
-OPT7 widened the sequence number and main frame counters to 33 bits. The extra sequence bit travels in the first beat so the receiver can distinguish frames after the original sequence space wraps. D8 carries this [generator and checker](../../d8/p9/src/sn1000_optical_test.sv) forward with a target of 5.5 billion frames per direction.
+~~~text
+100,000,000,000 × 3,600 / (8,216 × 8) ≈ 5,477,117,819 frames / direction
+32-bit unsigned counter maximum         = 4,294,967,295
+~~~
 
-The last sample in the [archived counters](../../d8/results/counters.txt) illustrates the issue. At i=724, RATE reports 5,500,000,000 good frames, while the 32-bit MAC good counter in FEC5 reports 1,205,032,704. The difference is exactly 2³². The MAC counter wrapped once.
+`OPT7` widened both the master frame counters and the packet sequence number to 33 bits, packing the 33rd sequence bit into the first beat of every frame so the checker would not see wrapped sequence numbers past 2³² frames. D8 carries forward this [generator and checker](../../d8/p9/src/sn1000_optical_test.sv) with a target of 5.5 billion frames per direction.
+
+The [one-hour capture](../../d8/results/counters.txt) shows the effect of the remaining 32-bit MAC counter. Both ports had the same initial and final readings.
+
+| Counter | First sample `i=0` | Last sample `i=724` |
+|---|---:|---:|
+| `RATE.good` (33 bits) | 0 | 5,500,000,000 |
+| `FEC5.good` (32 bits) | 16,384 | 1,205,049,088 |
+
+The MAC count started at 16,384. Subtracting that baseline gives 1,205,032,704. Adding one wrap brings the total to `1,205,032,704 + 4,294,967,296 = 5,500,000,000` frames.
 
 ## 14 December · Receiver measurements at idle
 
-The external OM4 link was up and the generator was idle. The GTY plots show a 33 × 127 phase and voltage sweep per lane. Each GTM trace shows 1,750 post-equalization ADC samples. The horizontal axis on the GTM plots is sample index, so the traces give neither eye width nor BER. The packet test came the next day.
+With the OM4 link locked in both directions and the generators idle, I captured all eight receive lanes. The upper panels show BER eye scans for the four GTY lanes on QSFP1, each with a 33 × 127 grid of phase and voltage offsets. The lower panels show 1,750 post-equalization ADC samples per GTM lane on QSFP2 and their amplitude distributions. The horizontal axis of each trace is the sample index. These traces cannot give eye width or BER. The full-rate frame test followed the next day.
 
 [![EYE2 GTY eye scans above the GTM samples](eye2/receivers.png)](eye2/receivers.png)
 
