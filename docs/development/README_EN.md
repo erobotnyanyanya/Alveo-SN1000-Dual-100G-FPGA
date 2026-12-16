@@ -273,9 +273,9 @@ The next experiment was to restart only the QSFP2 receiver once both modules wer
 
 ## D8S3 · One RX reset request on QSFP2
 
-The fraction of corrected codewords fell from 48.84% to 22.06% across four D8S2 captures without intervention. A lower count after a restart alone would therefore tell us little about the effect of the restart. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
+Because the corrected-codeword fraction on `D8S2` had drifted from `48.84%` down to `22.06%` on its own without restarting the receiver, a low error count after an isolated reset would not by itself prove that retraining fixed anything. `D8S3` therefore brackets a single RX restart with two 60-second idle windows **within the same boot**, so both measurements come from the same receiver under the same power-up conditions.
 
-The two independent Gen4 x8 QDMA configurations, CMACs, board controller commands and VIO layout carry over from D8S2. The restart covers all four GTM RX lanes on QSFP2, even though the errors were concentrated on CH1. It does not directly reset PCIe or TX. The peer may briefly report a fault.
+`D8S3` carries over the two independent Gen4 x8 QDMA instances, both CMACs, the board-controller startup command table, and the VIO probe layout unchanged. Although the `D8S2` symbol errors landed strictly on `CH1`, the datapath reset pulse restarts all four GTM RX lanes on `QSFP2` together. The controller asserts the request at most once per boot without resetting PCIe or the TX datapath, though the link partner may briefly observe a remote fault while `QSFP2` relocks.
 
 | Phase | Conditions and action | Observations |
 |---|---|---|
@@ -283,48 +283,30 @@ The two independent Gen4 x8 QDMA configurations, CMACs, board controller command
 | Restart | With DMA and self-test idle, assert the RX restart request once for 16 cycles at 125 MHz. | Check for the RX reset response and reacquisition of lock. |
 | After restart | Wait for 2 s of stable lock, then observe another 60 s at idle. | Save snapshots C and D at the start and end. |
 
-Compare B − A with D − C. Keeping all four snapshots avoids counting across the reset, which could clear a counter and make the error rate appear to drop to zero.
+All four snapshots are latched separately on chip so software compares `B − A` against `D − C`. Subtracting across the restart boundary (`D − A` or `C − B`) would mix counter epochs: if an RX reset zeroes a live MAC counter, a cross-reset subtraction could mistake that counter clear for a drop in errors.
 
-Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. All 88 physical pin checks passed after project generation.
+### Simulation, synthesis, and the post-synth `open_run` crash
 
-### D8S3 synthesis and counter readback
+After offline source hash verification and all 88 physical pin checks passed, XSim cleared 13 receiver-control scenarios and replayed the 70 board-controller UART transactions. For the public [D8S3 overlay and testbenches](../../d8s3/README_EN.md), a synthetic UART peer replaces private board captures—deliberately failing the first module ID read, succeeding on retry, and asserting readiness only after both cages pass—and all three XSim suites (RX controller, AXI readback, and UART) passed.
 
-Vivado completed top-level `synth_design` with no errors or critical warnings. IP loading and checks are still in progress. A comparison against the D8S2 (P11) XCI files showed no changes across 841 parameters per QDMA instance or 85 per CMAC. Both QDMAs remain configured for Gen4 x8 (16 GT/s per lane).
+Top-level `synth_design` finished with zero errors and zero critical warnings. Diffing the `.xci` files against `D8S2` (`P11`) confirmed zero changes across all `841` parameters per QDMA core (still configured for Gen4 x8 at 16 GT/s) and all `85` parameters per CMAC. Because the 32-bit codeword counters had wrapped twice during `D8S2`'s five-minute capture, I also drove the actual `D8S3` RTL across a `2³²` counter rollover in simulation, passing the four snapshots through the clock-domain handshake and reading the 48-word AXI window twice under read-channel backpressure before verifying the decoded deltas in Python.
 
-The 32-bit codeword counters wrapped twice during the five-minute D8S2 capture. To exercise that boundary in simulation, I drove the actual D8S3 RTL with synthetic counters that rolled over at 2³². The test followed the snapshots through the clock-domain handshake and two 48-word AXI reads with backpressure. Python verified the readback against the expected values.
+Right after saving the synthesis checkpoint, Vivado hit an access violation inside `open_run` while loading IP constraints back into the synthesis process. After verifying the saved checkpoint digest, I launched a fresh Vivado process and linked the same netlist with `link_design`. Both host QDMAs and both CMACs were intact, and only logical port 0 (`QSFP2`) instantiated the new RX snapshot logic. The [public build](../../d8s3/README_EN.md#build-a-bitstream) now splits synthesis and `link_design` across two processes in the same way.
 
-The board was running D8S2 during this test. This simulation checks the measurement path. It gives no hardware result for the effect of an RX restart on CH1.
+### Incremental route, 1 ps hold slack, and independent timing checks
 
-### Reproducing the experiment
+On the lab machine, incremental implementation reused roughly `99.4%` of cell placements from the routed `D8S2` checkpoint with unchanged top-level ports (the public flow places from scratch without a reference DCP). Placement estimated WNS at **+0.019 ns** and emitted notices on two reference clock trees during incremental reuse.
 
-The [D8S3 overlay and testbenches](../../d8s3/README_EN.md) include a synthetic UART peer. It answers the first ID query with an invalid ID, then returns a valid one on retry. This exercises the readiness gate without distributing board captures. The RX controller, AXI readback and UART tests all passed in XSim.
-
-Vivado hit an access violation while reading IP constraints after synthesis. After verifying the checkpoint hash, a fresh Vivado process linked the same netlist. Both host QDMAs and both CMACs survived synthesis. Only logical port 0 (QSFP2) has the RX snapshot block. The [public build](../../d8s3/README_EN.md#build-a-bitstream) now starts a new process for this step.
-
-### D8S3 placement
-
-The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. The public flow places the design from scratch and needs no reference checkpoint.
-
-Vivado flagged two clock routing trees during incremental reuse. To check the final routes, I reopened `routed.dcp` in a fresh Vivado process.
-
-### D8S3 post-route timing
-
-All 511,410 routable nets were fully routed with zero routing errors. The first post-route timing report matched the placement estimate for setup. Hold slack was much tighter.
+Vivado routed all `511,410` routable nets with zero routing errors. Initial post-route STA matched the placement setup estimate, while hold slack came in much tighter at **1 ps**:
 
 | Check | Worst slack | Total negative slack |
 | --- | ---: | ---: |
 | Setup | WNS +0.019 ns | TNS 0 ns |
 | Hold | WHS +0.001 ns | THS 0 ns |
 
-Each host endpoint uses a separate Gen4 x8 PCIe block and eight GTY lanes. Apart from feedback to the pulse register itself, the new reset pulse drives only the RX reset synchronizer on logical port 0 (QSFP2). The external datapath reset inputs for both transmitters and the QSFP1 receiver are tied low. There is no direct connection to PCIe.
+Tracing the routed netlist confirmed two independent Gen4 x8 PCIe blocks (`8` GTY lanes each) and verified that the new reset pulse fans out strictly to its own register feedback and the RX reset synchronizer on logical port 0 (`QSFP2`). External datapath reset inputs on both transmitters and on `QSFP1` RX remain tied to constant `0`, with no direct connection to PCIe. Worst slack across the `247` cross-clock snapshot paths was `+2.287 ns`, and the CDC report listed the exact same 18 critical destinations as `D8S2`.
 
-The worst slack across 247 snapshot paths between clock domains was +2.287 ns. The CDC report flagged the same 18 critical destinations as D8S2. The routed netlist tells us where the pulse goes. Testing its effect on CH1 required a board run.
-
-### Rechecking the routed checkpoint
-
-The second timing run reproduced WNS +0.019 ns and WHS +0.001 ns, with TNS and THS both zero. All 10,555 clock nets reported `ROUTED`. Both MACs passed the minimum and maximum delay checks at the inputs and outputs of their RX and TX paths. That resolves the two clock routing concerns from incremental reuse.
-
-All 371 paths flagged by TIMING-16 matched individual paths in the independent timing report. The table gives the minimum slack for each QDMA group.
+To resolve the two incremental clock-tree notices, I reopened `routed.dcp` in a separate Vivado process: STA reproduced `WNS +0.019 ns` and `WHS +0.001 ns` (`TNS = 0`, `THS = 0`), all `10,555` clock nets reported `ROUTED`, and both CMACs passed min/max delay checks at the inputs and outputs of their RX and TX paths. All `371` `TIMING-16` paths matched the standalone timing report, leaving the following minimum slacks across the three QDMA groups:
 
 | QDMA | Minimum slack |
 | --- | ---: |
@@ -332,33 +314,19 @@ All 371 paths flagged by TIMING-16 matched individual paths in the independent t
 | Host 1 | +0.310 ns |
 | Onboard | +0.191 ns |
 
-### D8S3 build and image verification
+### Programming configuration flash and checking the first 40 MiB
 
-The bitstream, LTX probes and SPI x4 MCS file passed both the packaging checks and an independent verification pass. The configuration payload extracted from the MCS matched the bitstream payload byte for byte.
+The exported `.bit`, `.ltx`, and `SPI x4` `.mcs` files passed packaging and standalone verification, with the configuration payload extracted from `.mcs` matching `.bit` byte for byte. Using the archived `40 MiB` `D8S2` flash dump, I assembled both the `D8S3` candidate image and a `D8S2` recovery image locally and verified each through the tail of its final sector. Pre-upgrade checks on the running `D8S2` card confirmed dual Gen3 x8 links up and idle across three consecutive polls, matching startup trace records, and `VCCINT` at `0.847–0.850 V`. A fresh `40 MiB` flash backup—plus spot-reads of the first `4 KiB` and the last target sector—matched the `D8S2` archive byte for byte.
 
-The D8S3 candidate and D8S2 recovery image were assembled locally from an existing 40 MiB D8S2 readback. Verification covered both images through the end of the last sector.
-
-### Checking D8S2 before the upgrade
-
-Both host endpoints negotiated Gen3 x8. Both links were up and idle on three consecutive checks. The module initialization record matched the baseline from the same boot. VCCINT ranged from 0.847 to 0.850 V.
-
-A fresh backup of the first 40 MiB of FPGA configuration flash matched the archived D8S2 contents byte for byte. Separate reads of the first 4 KiB and the last sector in the update range also matched.
-
-### D8S3 flash programming and independent readback
-
-Vivado erased, programmed and verified 567 sectors of 64 KiB each in the FPGA boot region over SPI x4. The operation took 11 minutes 35 seconds.
-
-A separate read of the first 40 MiB matched the D8S3 payload byte for byte over the first 37,129,784 bytes. The remaining 4,813,256 bytes matched the pre-update backup, including the unused tail of the last rewritten sector.
-
-The host stayed up throughout the update. Windows logged no new WHEA events or bug checks. The JTAG session ended without forcing an FPGA reload.
+Vivado erased, programmed, and verified `567` sectors (`64 KiB` each) in the FPGA boot region over `SPI x4` in 11 minutes 35 seconds. An independent `40 MiB` readback matched the `D8S3` payload across the first `37,129,784` bytes and matched the pre-update backup across the remaining `4,813,256` bytes, including the unused tail of the final rewritten sector. The host stayed up with zero new WHEA events or bug checks, and I closed JTAG without forcing an FPGA reload.
 
 <a id="d8s3-restart"></a>
 
-### D8S3 boots from flash and CH1 stays quiet
+### D8S3 boots from flash and CH1 stays quiet before the reset
 
-The host restarted without a separate FPGA reload. AC removal was not confirmed. Two reads returned `DONE=1`, `EOS=1`, `BOOT_STATUS=1` and `USERCODE=0x44385333`. Windows enumerated both endpoints at Gen3 x8. The read-only diagnostic driver worked on both, and both QSFP28 modules left low-power mode automatically.
+On the subsequent host restart—where AC power removal was not independently confirmed and no JTAG reload was issued—two consecutive reads returned `DONE=1`, `EOS=1`, `BOOT_STATUS=1`, and `USERCODE=0x44385333`. Windows enumerated both endpoints at Gen3 x8 with healthy read-only diagnostic drivers, and the sequencer cleared `LPMode` on both cages.
 
-The controller reached `phase=10` after issuing one QSFP2 RX restart request. It saw RX reset, no TX reset and an estimated 2 ms to regain lock.
+The on-chip controller reached `phase=10` after issuing its single `QSFP2` RX restart pulse, observing an RX reset assertion, zero TX resets, and an estimated `2 ms` relock time.
 
 | Idle window | Receiver | Codeword delta | Corrected | Uncorrectable | Symbol errors across four lanes |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -367,33 +335,27 @@ The controller reached `phase=10` after issuing one QSFP2 RX restart request. It
 | Separate 300 s check | QSFP2 | 5,859,695,703 | 0 | 0 | 0 |
 | Same 300 s check | QSFP1 | 5,859,675,197 | 0 | 0 | 0 |
 
-Both receivers held lock at all 301 samples in the five-minute check. No test traffic was sent. The two QSFP2 windows returned **`BOTH_CLEAN`**. CH1 showed no errors before the request, so this run gives no evidence that the reset cleared the fault.
+Both ports held lock across all `301` samples of the five-minute follow-up with no test traffic running. The decoder scored the paired 60-second windows as **`BOTH_CLEAN`**: because `CH1` logged zero corrections *before* the RX restart pulse fired, the earlier cold-boot fault never reproduced on this power-up, leaving no evidence on whether retraining clears an active `CH1` error state.
 
-### Reading the reset count
+### One request can lead to more than one RX reset
 
-All five offline readback tests passed. They covered slow module initialization, loss of lock, counter changes across windows, unexpected modes or lane mappings, and sticky flags left over from earlier events.
-
-One request from the controller can still lead to more than one RX restart. The CMAC watchdog may retry after 750 ms. The decoder flags that possibility, but the controller only counts its own request.
+Offline, the [readback decoder](../../d8s3/readback/report.py) passed five synthetic fault-replay tests covering slow module startup, loss of lock, unexpected counter jumps across windows, mode or lane-map mismatches, and pre-existing sticky flags. One hardware nuance remains: while the custom controller issues only one RX reset request, the CMAC reset logic includes an internal `750 ms` alignment watchdog that can trigger additional RX retries on its own. The decoder flags relock times at or above `750 ms`, as the controller's request bit alone cannot reveal how many internal resets occurred.
 
 <a id="bar2-s3"></a>
 
-### Reading both BAR2 windows under Windows
+## Windows BAR2 snapshots and EQDMA BAR0 register verification
 
-Both host links negotiated Gen3 x8 and both optical ports reported ready. The 0.8 diagnostic driver returned two valid 45-word BAR2 snapshots from PF0 on each endpoint. PORT1 mapped to QSFP1 and PORT0 to QSFP2. Both snapshot sequence numbers advanced by 11. Both ports returned status `0x82`, CMAC state `0xF183` and lane map `0xD8`.
+### Dual BAR2 reads and per-endpoint `PF0`/`QID 0` ownership
 
-The queues stayed disabled. No DMA transfers took place. With both host links up, the FPGA inhibits the onboard packet test. The earlier line-rate run used a standalone carrier. For the RX restart counters, use the [JTAG reader](../../d8s3/README_EN.md#readback).
+With both links at Gen3 x8 and both optical ports locked, version `0.8` of the read-only diagnostic driver read `BAR2` twice from `PF0` on each endpoint (`45` words per snapshot, all four snapshots valid): `PORT1` mapped to `QSFP1` and `PORT0` to `QSFP2`. Snapshot sequence numbers advanced by `11` on both ports, returning endpoint status `0x82`, CMAC state `0xF183`, and lane map `0xD8`. DMA queues remained disabled. Whenever both host PCIe links are up, the FPGA interlock inhibits the onboard optical traffic generator (the earlier one-hour line-rate test ran on the standalone carrier with host links down), and the RX restart snapshots were collected separately with the [JTAG reader](../../d8s3/README_EN.md#readback).
 
-### Queue 0 on two independent endpoints
-
-Both host endpoints expose PF0, and each starts at QID 0. A queue number alone cannot identify the port. The software model keeps a separate PF0/QID0 context for each endpoint.
-
-The CPU model covers QDMA BAR0 discovery and queue behavior. The offline suite includes 15,195 first-packet checks and 703 fault-injection cases for the two-port handshake. On the card, the queues remained idle. The first host DMA transfer and its completion are still untested.
+Because each host endpoint exposes a single `PF0` whose queue numbering starts at `QID 0`, a queue ID by itself does not identify the physical port. Host software tracks two completely separate `PF0/QID 0` contexts keyed by endpoint device. Before touching hardware queues, a CPU-side behavioral model exercised BAR0 discovery and queue handshakes across `15,195` first-packet checks and `703` two-port fault-injection cases while the physical card's queues sat idle awaiting driver bring-up.
 
 <a id="bar0-s3"></a>
 
-### D8S3 · Reading BAR0 on both endpoints
+### D8S3 · Identical BAR0 baselines and bounded write/restore checks
 
-A user-space probe read 58 words from BAR0 on each endpoint. The two sets matched word for word.
+Next, a Windows user-space probe read 58 selected 32-bit words from `BAR0` on each endpoint. All 58 words matched bit for bit across the two devices:
 
 | Field | PF0 on each endpoint |
 | --- | ---: |
@@ -402,11 +364,9 @@ A user-space probe read 58 words from BAR0 on each endpoint. The two sets matche
 | Initial ring size register | 511 |
 | Initial C2H buffer size register | 0 |
 
-The Xilinx driver used for the comparison identifies this version as **EQDMA Soft**. In particular, the C2H buffer size register reads zero at startup. The old QDMA settings cannot be used unchanged when bringing up these queues. These reads did not transfer data to or from host memory.
+Against the Xilinx reference driver, version `0x01200000` identifies **EQDMA Soft**. In particular, the C2H buffer-size table entry powers up at `0`, meaning queue initialization has to program the EQDMA Soft CSR layout explicitly rather than assuming legacy QDMA reset defaults.
 
-### D8S3 · BAR0 write and restore test
-
-The Windows user-space test used driver 0.8.3.0 and touched only three entries at the ends of the BAR0 tables on each PF0. Each write was read back immediately. Both endpoints followed the same sequence, with the original values restored in reverse order.
+To verify bounded MMIO writes across both `BAR0` apertures without starting queues, user-space test driver `0.8.3.0` modified three tail table entries on each `PF0` in ascending offset order—reading back each word immediately after writing—and then restored the original values in reverse order starting from `0xAEC`:
 
 | BAR0 offset | Original | Read after write | Restored |
 | --- | ---: | ---: | ---: |
@@ -414,9 +374,7 @@ The Windows user-space test used driver 0.8.3.0 and touched only three entries a
 | `0x240` | 511 | 513 | 511 |
 | `0xAEC` | 0 | 2048 | 0 |
 
-A separate read of 58 words per endpoint matched all 116 pre-test values. Both links remained at Gen3 x8. Windows logged no WHEA events during this boot.
-
-The test submitted no queue work, transferred no data to or from host memory and sent no traffic. The host stayed up and flash was untouched. The KMDF checks ran offline. The WDF test package was built but has not been installed.
+An independent 58-word sweep per endpoint afterwards confirmed all **116 words matched their pre-test values**, with both links holding at Gen3 x8 and zero WHEA events logged. These tests exercised register MMIO only—no descriptors were posted and no host-memory DMA occurred—while offline KMDF static checks and a WDF dry-run driver package were prepared locally for the next stage. The package was not installed. No traffic was sent, the host stayed up and flash was untouched.
 
 ### D8S4 · Queue shutdown
 
