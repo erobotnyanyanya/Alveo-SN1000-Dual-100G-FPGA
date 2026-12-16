@@ -504,6 +504,14 @@ The first QSFP1 sample already showed a prior loss of lock, 4,009 corrected code
 
 The samples cannot date the earlier loss of lock or errors, so QSFP1 remains flagged `REVIEW_REQUIRED`. No DMA transfers were retried. The PORT0 pre-ACK W4 mismatch remains unexplained and marker drain is still unverified.
 
+<a id="d8s4-cq-ack"></a>
+
+### KMDF 0.9.6.0 · Both endpoints acknowledged completions and returned STOP markers
+
+Each endpoint sent one 64-byte frame by hardware DMA. Both received frames matched the opposite endpoint's payload byte for byte. TX, RX and good-frame counts each advanced by one on both ports. Neither port logged new FEC corrections, uncorrectable codewords or other errors.
+
+Both CQ acknowledgements and both STOP marker checks passed. The two host datapaths on the FPGA were disabled, but the PORT0 C2H hardware status word still read `0x300`. That left queue drain unconfirmed, so both mappings stayed in place. This was a single-frame test in each direction.
+
 ## Next steps
 
-Resolve the W4 mismatch and verify acknowledgement, queue drain and resource release before testing sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
+Check the PORT0 C2H state and verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

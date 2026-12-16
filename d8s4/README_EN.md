@@ -34,6 +34,8 @@ With KMDF 0.9.5, [hardware DMA transferred one 64-byte frame each way](../docs/d
 
 [Two idle checks after restart](../docs/development/README_EN.md#d8s4-idle-recheck) showed no new errors. QSFP1 remains under review because the initial sample showed a prior loss of lock, 4,009 corrected codewords and 15 uncorrectable codewords. The host datapaths were disabled and DMA was not retried.
 
+With [KMDF 0.9.6.0](../docs/development/README_EN.md#d8s4-cq-ack), both 64-byte frames matched and both endpoints passed CQ ACK and STOP marker checks. PORT0 C2H status remained at `0x300`. Queue drain is unconfirmed and both mappings remain in place. Sustained throughput has yet to be measured.
+
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
 ## Build

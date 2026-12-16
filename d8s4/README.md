@@ -34,6 +34,8 @@ D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/
 
 [重启后两轮空闲观察](../docs/development/#d8s4-idle-recheck)均无新增错误。QSFP1 首样已有失锁记录、4,009 个已纠正码字和 15 个不可纠正码字，仍需复查。主机数据通道已关闭，未重试 DMA。
 
+换用 [KMDF 0.9.6.0](../docs/development/#d8s4-cq-ack) 后，双向各一帧 64 字节校验通过，两端的 CQ ACK 和 STOP marker 检查也都通过了。PORT0 的 C2H 状态字仍为 `0x300`，尚未确认排空，两端映射都保留着。持续吞吐待测。
+
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
 ## 编译
