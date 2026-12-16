@@ -67,7 +67,7 @@ The rate fell on its own with no reset or cable change. To test what an RX resta
 
 After the host restarted, D8S3 loaded from flash and both PCIe links came up at Gen3 x8. **QSFP2 recorded zero corrections even before the RX restart.** The next 60 seconds were clean too, as was a separate five-minute check on both ports. [These idle measurements](docs/development/README_EN.md#d8s3-restart) did not reproduce the CH1 fault, so they cannot tell us whether retraining clears it.
 
-[Read the before/after counters on your own card](d8s3/README_EN.md#readback) · [Windows BAR2 checks](docs/development/README_EN.md#bar2-s3)
+[Read the before/after counters on your own card](d8s3/README_EN.md#readback) · [Windows BAR2 and BAR0 reads](docs/development/README_EN.md#bar2-s3)
 
 ## Build D8
 

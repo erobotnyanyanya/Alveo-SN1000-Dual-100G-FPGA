@@ -415,6 +415,27 @@ Both host endpoints expose PF0, and each starts at QID 0. A queue number alone c
 
 The CPU model covers QDMA BAR0 discovery and queue behavior. The offline suite includes 15,195 first-packet checks and 703 fault-injection cases for the two-port handshake. On the card, the queues remained idle. The first host DMA transfer and its completion are still untested.
 
+<a id="bar0-s3"></a>
+
+### D8S3 · Reading BAR0 on both endpoints
+
+A user-space probe read 58 words from BAR0 on each endpoint. The two sets matched word for word.
+
+| Field | PF0 on each endpoint |
+| --- | ---: |
+| Version | `0x01200000` |
+| Queue count | 512 |
+| Initial ring size register | 511 |
+| Initial C2H buffer size register | 0 |
+
+The Xilinx driver used for the comparison identifies this version as **EQDMA Soft**. In particular, the C2H buffer size register reads zero at startup. The old QDMA settings cannot be used unchanged when bringing up these queues. These reads did not transfer data to or from host memory.
+
+### D8S4 · Queue shutdown
+
+The new shutdown sequence sends a 64-byte marker in one beat and checks both completion (CMPT) and queue status (QSTS) before declaring the queue stopped.
+
+XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Vivado synthesis has started. The card still runs D8S3.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
