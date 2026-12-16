@@ -1,6 +1,6 @@
 # D8S1 / P10 · Both MAC clocks running, neither receiver locked
 
-**[中文说明 →](README.md)** · 16 December 2026 JST · [Project home](../README_EN.md) · [D8 baseline](../d8/README_EN.md) · [Board bring-up](../docs/bring-up/README_EN.md) · [Development log](../docs/development/README_EN.md) · [D8S2](../d8s2/#english)
+**[中文说明 →](README.md)** · 16 December 2026 JST · [Project home](../README_EN.md) · [D8 baseline](../d8/README_EN.md) · [Board bring-up](../docs/bring-up/README_EN.md) · [Development log](../docs/development/README_EN.md) · [D8S2](../d8s2/README_EN.md)
 
 [D8 ran both ports at 100 Gb/s for over an hour](../d8/results/endurance_verified.txt) on the bench carrier. Back in the Windows host, both PCIe endpoints enumerated and both CMAC clocks were running. Yet [30 seconds of polling](../d8/results/host-optics.txt) turned up no PCS block lock and no received FEC codewords on either port.
 
@@ -51,6 +51,6 @@ None of the 20 PCS virtual lanes showed block lock in any sample. With no codewo
 
 A high pin requests low power. Module settings can override that request. This run did not read module byte 93 or measure supply current or optical output. It left both the actual power state and the cause of the link failure open.
 
-After an offline comparison of the per-cage requests with earlier UART captures, [D8S2 / P11](../d8s2/#english) took the next step. Its sequencer checks module identity, temperature, voltage and power controls before lowering LPMode and reading the pins back. PCS lock, FEC alignment and advancing codeword counters provide separate checks on the receivers.
+After an offline comparison of the per-cage requests with earlier UART captures, [D8S2 / P11](../d8s2/README_EN.md) took the next step. Its sequencer checks module identity, temperature, voltage and power controls before lowering LPMode and reading the pins back. PCS lock, FEC alignment and advancing codeword counters provide separate checks on the receivers.
 
 Licensed under [Apache-2.0](../LICENSES/Apache-2.0.txt). See [NOTICE](../NOTICE.md).

@@ -56,12 +56,12 @@ The two transmitters ran concurrently at line rate for at least **3,604.983 seco
 
 After a 30-second shutdown with AC still connected, both endpoints responded to BAR reads. The [D8S1 diagnostics](d8s1/README_EN.md) showed both modules present and out of reset, with both `LPMode` pins high.
 
-[D8S2](d8s2/#english) reads each module ID, clears LPMode and checks the pins again. Both modules returned `0x05` on the first ID query and succeeded on the next try. Both GPIO readings changed from `0x9C` to `0x99`. What happened next depended on how the board came up.
+[D8S2](d8s2/README_EN.md) reads each module ID, clears LPMode and checks the pins again. Both modules returned `0x05` on the first ID query and succeeded on the next try. Both GPIO readings changed from `0x9C` to `0x99`. What happened next depended on how the board came up.
 
 * **FPGA reload with the host running.** Both receivers held lock through separate 60-second and 300-second idle captures. No FEC or symbol error counters advanced.
 * **Full power cycle.** Both receivers still held lock, but QSFP2 corrected codewords every second. All symbol errors were on RX CH1. The reverse direction stayed clean and neither port reported uncorrectable codewords.
 
-Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/#english)
+Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/README_EN.md)
 
 The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. An [independent timing check](docs/development/README_EN.md#d8s3) on the reopened checkpoint confirmed 19 ps of setup slack and just 1 ps of hold slack.
 
@@ -145,7 +145,7 @@ These screenshots come from the saved dashboards for the standalone OM4 test on 
 | 2026-12-13 | [Store-and-forward and optical tests](optics/README_EN.md), [offline Windows QDMA tests](host/qdma_abi/README_EN.md) |
 | 2026-12-14 | [C3 dual-PF implementation](c3/README_EN.md), offline only |
 | 2026-12-15 | [D8](d8/README_EN.md) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
-| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/README_EN.md) read board controller status. [D8S2](d8s2/#english) added module initialization. |
+| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/README_EN.md) read board controller status. [D8S2](d8s2/README_EN.md) added module initialization. |
 
 P9 is the D8 source snapshot and R4 is the build tested on hardware. D8S1 (P10) adds diagnostics and D8S2 (P11) adds automatic module initialization.
 

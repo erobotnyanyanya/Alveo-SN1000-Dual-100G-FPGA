@@ -128,7 +128,7 @@ A module can override its low-power input. D8S1 changed the UART handshake with 
 
 ## 16 December · D8S2 startup sequencer from simulation to flash
 
-Both `LPMode` pins read high on D8S1. The [D8S2 sequencer](../../d8s2/#english) runs at 50 MHz and sends a fixed sequence of requests to the board controller. It checks each module, clears `LPMode` and reads the GPIOs back. The FPGA issues the writes internally. The host diagnostic window remains read-only.
+Both `LPMode` pins read high on D8S1. The [D8S2 sequencer](../../d8s2/README_EN.md) runs at 50 MHz and sends a fixed sequence of requests to the board controller. It checks each module, clears `LPMode` and reads the GPIOs back. The FPGA issues the writes internally. The host diagnostic window remains read-only.
 
 I wanted to check the pins first, then look for RX PCS block lock and FEC alignment at idle. Checking frame delivery would take a separate traffic test.
 
