@@ -1,4 +1,4 @@
-# D8S3 · One RX restart on QSFP2
+# D8S3 · QSFP2 RX restart experiment
 
 [中文](README.md) · [Development notes](../docs/development/README_EN.md#d8s3)
 
@@ -22,6 +22,8 @@ To run one test, replace `check` with its name.
 * [rx](sim/s3_tb.sv) exercises the one-shot controller in 13 scenarios including interlocks, pulse width, loss of lock and timeouts.
 * [readback](sim/readback_tb.sv) drives synthetic counters across a 32-bit wrap, transfers four snapshots across the clock boundary and reads the 48-word AXI window twice under backpressure. The [decoder](sim/check.py) expects injected CH1 errors before the restart and none afterwards. That transition is a test vector.
 * [uart](sim/uart_tb.sv) runs at 50 MHz with 434 clocks per bit and shorter inter-command delays. The first module ID read fails once. The bench checks retry behavior, readiness after both cages pass and deassertion on reset. It constructs replies from the RTL predicates, so it exercises the state machine without a private capture but cannot independently validate the command table.
+
+The controller issues one request per trial. The CMAC watchdog can retry after 750 ms, so the request count alone cannot tell us how many times the receiver restarted.
 
 ## Build a bitstream
 

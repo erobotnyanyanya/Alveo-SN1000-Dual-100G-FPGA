@@ -297,7 +297,7 @@ For comparison, the original [D8 endurance run](../../d8/results/endurance_verif
 
 <a id="d8s3"></a>
 
-## D8S3 · A single RX restart on QSFP2
+## D8S3 · One RX reset request on QSFP2
 
 The fraction of corrected codewords fell from 48.84% to 22.06% across four D8S2 captures without intervention. A lower count after a restart alone would therefore tell us little about the effect of the restart. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
 
@@ -330,6 +330,14 @@ Vivado hit an access violation while reading IP constraints after synthesis. Aft
 ### D8S3 placement
 
 The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. Routing is in progress. The public flow places the design from scratch and needs no reference checkpoint.
+
+Vivado flagged two clock routing trees during incremental reuse. Once routing finishes, the next check is to reopen the routed checkpoint in a separate process, verify every clock and trace the TX and RX paths on both CMACs. The placement estimate alone cannot establish timing closure.
+
+### Reading the reset count
+
+All five offline readback tests passed. They covered slow module initialization, loss of lock, counter changes across windows, unexpected modes or lane mappings, and sticky flags left over from earlier events.
+
+One request from the controller can still lead to more than one RX restart. The CMAC watchdog may retry after 750 ms. The decoder flags that possibility, but the controller only counts its own request. D8S3 has yet to run on the board or be written to flash.
 
 ## Next steps
 
