@@ -405,9 +405,15 @@ One request from the controller can still lead to more than one RX restart. The 
 
 ### Reading both BAR2 windows under Windows
 
-The 0.8 diagnostic driver read 45 words twice from each endpoint. PORT1 mapped to QSFP1 and PORT0 to QSFP2. Both snapshot sequence numbers advanced by 11. Both ports returned status `0x82`, CMAC state `0xF183` and lane map `0xD8`.
+Both host links negotiated Gen3 x8 and both optical ports reported ready. The 0.8 diagnostic driver returned two valid 45-word BAR2 snapshots from PF0 on each endpoint. PORT1 mapped to QSFP1 and PORT0 to QSFP2. Both snapshot sequence numbers advanced by 11. Both ports returned status `0x82`, CMAC state `0xF183` and lane map `0xD8`.
 
 The queues stayed disabled. No DMA transfers took place. With both host links up, the FPGA inhibits the onboard packet test. The earlier line-rate run used a standalone carrier. For the RX restart counters, use the [JTAG reader](../../d8s3/README_EN.md#readback).
+
+### Queue 0 on two independent endpoints
+
+Both host endpoints expose PF0, and each starts at QID 0. A queue number alone cannot identify the port. The software model keeps a separate PF0/QID0 context for each endpoint.
+
+The CPU model covers QDMA BAR0 discovery and queue behavior. The offline suite includes 15,195 first-packet checks and 703 fault-injection cases for the two-port handshake. On the card, the queues remained idle. The first host DMA transfer and its completion are still untested.
 
 ## Next steps
 
