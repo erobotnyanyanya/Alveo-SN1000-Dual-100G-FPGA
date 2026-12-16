@@ -1,6 +1,6 @@
 # D8 / P9 R4 · Dual PCIe x8 Endpoint Baseline
 
-**[中文说明 →](README.md)** · [Project home](../README_EN.md) · [Build D8](../README_EN.md#build-d8) · [PCIe topology](../docs/pcie/README_EN.md) · [Board bring-up](../docs/bring-up/README_EN.md) · [Development log](../docs/development/README_EN.md) · [Follow-up: D8S1](../d8s1/#english)
+**[中文说明 →](README.md)** · [Project home](../README_EN.md) · [Build D8](../README_EN.md#build-d8) · [PCIe topology](../docs/pcie/README_EN.md) · [Board bring-up](../docs/bring-up/README_EN.md) · [Development log](../docs/development/README_EN.md) · [Follow-up: D8S1](../d8s1/README_EN.md)
 
 D8 pairs each 100GbE port on the SN1000 with a separate PCIe x8 endpoint. See [Build D8](../README_EN.md#build-d8) for prerequisites and commands.
 
@@ -68,4 +68,4 @@ Moving the card—with `D8` in flash—back into a Windows host initially expose
 
 Neither optical link came up on that host boot, however. Over a [`30.006`-second optical observation window](results/host-optics.txt) (31 samples per port), both CMAC clocks ticked near `322.266 MHz`, yet PCS block lock, FEC alignment, and received codeword counts stayed at `0` on both ports while VIO logged periodic RX reset activity roughly every `750 ms`.
 
-Because the bitstream was identical to the one-hour bench run, the difference pointed to power-up and module initialization state after a cold host start—something D8's host registers alone could not observe. Inspecting the cage control signals through the board management controller became the task of the follow-up diagnostic overlay, **[`D8S1 / P10`](../d8s1/#english)**.
+Because the bitstream was identical to the one-hour bench run, the difference pointed to power-up and module initialization state after a cold host start—something D8's host registers alone could not observe. Inspecting the cage control signals through the board management controller became the task of the follow-up diagnostic overlay, **[`D8S1 / P10`](../d8s1/README_EN.md)**.

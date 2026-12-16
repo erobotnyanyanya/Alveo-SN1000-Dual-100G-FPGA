@@ -54,7 +54,7 @@ The two transmitters ran concurrently at line rate for at least **3,604.983 seco
 
 ## Booting from flash
 
-After a 30-second shutdown with AC still connected, both endpoints responded to BAR reads. The [D8S1 diagnostics](d8s1/#english) showed both modules present and out of reset, still in low-power mode.
+After a 30-second shutdown with AC still connected, both endpoints responded to BAR reads. The [D8S1 diagnostics](d8s1/README_EN.md) showed both modules present and out of reset, with both `LPMode` pins high.
 
 [D8S2](d8s2/#english) reads each module ID, clears LPMode and checks the pins again. Both modules returned `0x05` on the first ID query and succeeded on the next try. Both GPIO readings changed from `0x9C` to `0x99`. What happened next depended on how the board came up.
 
@@ -145,7 +145,7 @@ These screenshots come from the saved dashboards for the standalone OM4 test on 
 | 2026-12-13 | [Store-and-forward and optical tests](optics/README_EN.md), [offline Windows QDMA tests](host/qdma_abi/README_EN.md) |
 | 2026-12-14 | [C3 dual-PF implementation](c3/README_EN.md), offline only |
 | 2026-12-15 | [D8](d8/README_EN.md) hour-long run, separate Flash boot and [smoke test](d8/results/smoke_verified.txt) |
-| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/) read board controller status. [D8S2](d8s2/#english) added module initialization. |
+| 2026-12-16 | Windows enumerated both endpoints. [D8S1](d8s1/README_EN.md) read board controller status. [D8S2](d8s2/#english) added module initialization. |
 
 P9 is the D8 source snapshot and R4 is the build tested on hardware. D8S1 (P10) adds diagnostics and D8S2 (P11) adds automatic module initialization.
 

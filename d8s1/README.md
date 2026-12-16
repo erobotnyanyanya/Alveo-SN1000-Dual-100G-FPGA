@@ -1,28 +1,25 @@
-# D8S1 / P10 · 上电诊断与低功耗请求
-## [English · Power-up diagnostics and QSFP low-power requests →](#english)
+# D8S1 / P10 · 两路 MAC 时钟都在，光口却没锁
 
-2026-12-16 JST · [中文](#中文) · [D8 / P9](../d8/) · [开发实录 / Diary](../docs/development/)
+<a id="english"></a>**[English →](README_EN.md)** · 2026-12-16 JST · [项目首页](../README.md) · [D8 基线](../d8/) · [板级排障](../docs/bring-up/) · [开发日志](../docs/development/) · [下一阶段 D8S2](../d8s2/)
 
-## 中文
+前一天在独立底板上，[D8 双口同时跑满 100G 超过一小时](../d8/results/endurance_verified.txt)。换回 Windows 主机，两个 PCIe 端点都认出来了，两路 CMAC 时钟也在跑，可[盯了 30 秒](../d8/results/host-optics.txt)，两口连一个 FEC 码字都没收到。
 
-关机约 30 秒再开，D8S1 从 Flash 自动加载。两个 PCIe 端点都起来了，两个光口还是没锁。这次多读了七笔板管回包，发现两只模块都在位，复位也放了，两个 `LPMode` 却都是高电平。
+底板上切位流时一直没断电，两只模块早就收过退出低功耗模式的命令。换回主机重新开机，光模块现在处于什么状态？D8 的 BAR2 能看出接收端没锁，却读不到笼位控制引脚。于是做了 D8S1，直接问板管。七笔应答里最值得留意的是，**两只模块都在位，供电已使能，复位也放了，两个笼位的 `LPMode` 却都是高电平。**
 
-### 为什么单独做诊断版
+## 板管只读查询怎么触发
 
-前一天烤机，模块已经收到过退出低功耗模式的命令。中途换 FPGA 设计，板卡一直没断电。装回主机重新开机，两路 MAC 时钟还在跑，RX PCS 却锁不上。
+两套 CMAC 和两个主机端点沿用 D8。对照 [P9 的 100 项构建输入](../d8/p9/manifest.json)，P10 有 98 项的 SHA-256 一致。这里只保留改动过的两份源码。
 
-先把上电后模块引脚的状态读出来。两套 CMAC 和两个主机端点照旧，FPGA 侧把 CMS 串口主控换成了只读的 GPR1 查询接口。这样一改，启动握手和轮询也跟着变了，下面的读数只能说明 D8S1 这次开机的情况。
+- [d8_management.sv](src/d8_management.sv) 保留 SysMon 和 50 MHz 时钟，把 FPGA 侧的 CMS 串口主控换成独立的 JTAG AXI 查询窗口 `GPR1`（`0x47505231`）。串口按 115200、8E1 收发。
+- [n6_config.tcl](script/n6_config.tcl) 把 JTAG `USERCODE` 改为 `0x44385331`。构建字段 `12150130` 和主机 BAR2 布局没变，要分清 D8 和 D8S1，得看 JTAG 读回的版本。
 
-对照公开 D8 的 [100 项输入](../d8/p9/manifest.json)，其中 98 项的 SHA-256 与 P10 一致。此目录保留另外两项的实测版本。
+上电和读取窗口都不会发串口命令。要发查询，先等串口空闲，再向 GPR1 本地偏移 `0x100` 单拍写入带校验键值和查询编号的完整 32 位字。每次只选一条预置读命令，五种可选，复位后最多接受 24 次。这里写的是本地触发寄存器，板管收到的只有读请求，不能靠它改 GPIO 或拉低 `LPMode`。
 
-| 变更文件 | 作用 |
-|---|---|
-| [d8_management.sv](src/d8_management.sv) | 保留 SysMon 和 50 MHz 时钟，增加独立的 JTAG AXI 查询窗口。上电默认不发送请求，仅允许五种预置查询。没有模块 GPIO 写入或自动解除低功耗功能。 |
-| [n6_config.tcl](script/n6_config.tcl) | JTAG USERCODE 改为 0x44385331。主机 ABI 和构建字段沿用 D8，单看 BAR2 无法区分两个版本。 |
+换掉串口主控也改变了上电握手和轮询过程。所以这次读到的是 D8S1 启动后的引脚电平，之前 D8 失锁时的电平没有记录。
 
-这里发布的是源码差异和脱敏后的结果。首页构建命令仍生成 D8。D8S1 使用独立的实现和检查流程，直接替换文件会触发 D8 的摘要及身份检查。没有上传配置镜像、板卡备份或原始设备日志。
+首页构建命令面向 D8。直接覆盖这两个文件会与 D8 的输入摘要和镜像标识检查冲突。D8S1 当时单独跑了实现和核验。
 
-### 从写入到重新开机
+## 从固化到开机自加载
 
 | 检查 | 结果 |
 |---|---|
@@ -32,48 +29,28 @@
 | 配置与供电 | JTAG USERCODE 0x44385331，DONE / EOS 均为 1，未见配置 CRC 错误。VCCINT 0.847–0.850 V，末次结温 50.2 °C。 |
 | Windows | 两端均为 Gen3 x8，只读诊断驱动 0.8.0.0 均为 Code 0。05:35:24–05:43:43 未记录 WHEA 事件。未运行 DMA，驱动不提供网络接口。 |
 
-### 七次查询看到了什么
+## 七笔板管应答，两段光口采样
 
-先读一次板管版本，再分别读取两口 GPIO、两口 CMS 状态，最后复读两口 GPIO。七笔回复都通过校验。完整板管版本为 3.0.5.1000。以下按挡板标记列出。
+先查一次板管版本，读到 `3.0.5.1000`。随后两口各读一次 GPIO、各查一次 CMS 引脚状态，最后再把两口 GPIO 各读一遍。七笔应答的帧格式和校验和都通过了。下表按挡板丝印列出同一次开机的结果。
 
-| 项目 | QSFP1 | QSFP2 |
+| 观测项目 | QSFP1 | QSFP2 |
 |---|---:|---:|
-| 两次 GPIO / CMS | 0x9C / 0x07 | 0x9C / 0x07 |
+| GPIO 初读 → 复读 | `0x9C → 0x9C` | `0x9C → 0x9C` |
+| CMS 引脚状态 | `0x07` | `0x07` |
 | 模块在位、供电使能、复位释放 | 是 | 是 |
 | 当前过流指示 | 无 | 无 |
-| LPMode 低功耗请求 | **1** | **1** |
-| MAC 时钟 | 322.2656 MHz | 322.2656 MHz |
-| 30.009 秒内的 31 次观测 | PCS 0/20，FEC 未对齐 | PCS 0/20，FEC 未对齐 |
-| 接收码字 | 0 | 0 |
-| 另一次 12 秒密集采样的 RX 复位活动组数 | 15 | 16 |
+| `LPMode` | 高 | 高 |
+| CMAC 时钟 | 322.2656 MHz | 322.2656 MHz |
+| 30.009 秒内每口 31 次采样 | 本地故障，PCS 0/20，FEC 未对齐 | 本地故障，PCS 0/20，FEC 未对齐 |
+| 同一窗口接收码字数 | 0 | 0 |
+| 另测 12 秒，RX 复位活动组数 | 15 | 16 |
 
-复位活动来自状态变化标记，不能换算成精确脉冲数。无锁定、无码字时无法计算 BER。LPMode 高表示板管请求低功耗，模块的实际工作状态还受内部覆盖位影响。这次没有读取模块字节 93、实际功耗或输出光功率。
+30.009 秒里，每次采样都显示 20 条 PCS 虚拟通道一条也没锁住。接收端连码字都数不到，无法据此估算 BER。另一次密集采样把相邻的 RX 复位状态变化归为一组，15 和 16 只能说明反复出现复位活动，不能当成精确的脉冲数。
 
-### [D8S2 · 下一项实验](../d8s2/)
+## 还差一次拉低引脚的对照
 
-已离线对照历史实测，核对了两个笼位的固定请求表。下一版计划逐口确认模块身份、温度、电压及功耗控制位，撤销低功耗请求后复读，再观察两边的 PCS、FEC 和接收码字。此阶段尚无 D8S2 上板结果。
+`LPMode` 高表示板管请求低功耗。模块内部的功耗控制位可以覆盖引脚设置。这轮没读模块字节 93，也没量模块电流和出光功率，单看引脚还不能确定模块实际功耗，更不能断定失锁只跟它有关。
 
-## English
+两个笼位的固定请求表先用历史串口记录核对过。[D8S2 / P11](../d8s2/) 接着核对模块身份、温度、电压和功耗设置，拉低 `LPMode` 后再读回引脚，检查 PCS 块锁定、FEC 对齐和码字计数。
 
-**D8S1 booted from flash and both PCIe endpoints enumerated. Neither optical receiver achieved block lock.** Seven valid replies from the board controller pointed to a useful lead. Both LPMode pins were high. The next test is to drive them low and watch for block lock.
-
-### What changed
-
-Before the D8 endurance run, both modules had already received requests to leave low-power mode. Power remained applied while the FPGA design changed. To inspect the state after a host shutdown, I kept both host endpoints and CMACs and replaced the FPGA-side CMS serial master with GPR1. This changes startup handshakes and polling. The observations apply to D8S1 and cannot establish the earlier D8 pin states.
-
-Of the [100 public D8 inputs](../d8/p9/manifest.json), 98 match P10 by SHA-256. This directory contains the other two source files. [Management RTL](src/d8_management.sv) retains SysMon and the 50 MHz clock, adding an independent JTAG AXI window for five fixed queries. It stays idle at power-up and cannot write module GPIOs or release LPMode. [Configuration Tcl](script/n6_config.tcl) changes the JTAG USERCODE to 0x44385331. The host ABI and timestamp are unchanged, so BAR2 alone cannot distinguish D8S1 from D8.
-
-The build command in the main README targets D8. I built and verified D8S1 separately. Copying these two files into the D8 source tree will trip the file hash and design ID checks.
-
-### Boot and link observations
-
-- Implementation slack was +0.019 ns setup and +0.007 ns hold. Eighteen Critical CDC findings remain for review.
-- Independent readback covered 40 MiB of FPGA configuration Flash. The first 37,099,604 bytes matched the payload and the remaining 4,843,436 matched their pre-write contents. Board controller firmware was unchanged.
-- The host was off for about 30 seconds with AC connected. No manual FPGA reload followed. JTAG confirmed 0x44385331, DONE and EOS asserted, and no configuration CRC error. Repeated starts after removing AC remain untested.
-- VCCINT measured 0.847–0.850 V. The last junction temperature sample was 50.2 °C. Both links negotiated Gen3 x8. Both read-only Windows diagnostic drivers reported version 0.8.0.0 and Code 0. No WHEA events were recorded from 05:35:24 to 05:43:43 JST. No DMA or network interface was exercised.
-- The seven replies covered controller version 3.0.5.1000, two GPIO reads, two CMS reads and two repeat GPIO reads. Each cage returned GPIO 0x9C and CMS 0x07. Both modules were present, power enabled, reset released, no current overcurrent indication, and **LPMode high**.
-- Both MAC clocks measured 322.2656 MHz. All 31 observations per port over 30.009 seconds showed local fault, 0/20 PCS locks, no FEC alignment and zero codewords. A separate 12-second trace showed 15 reset activity groups on QSFP1 and 16 on QSFP2. These are sampled activity groups. BER cannot be inferred without lock.
-
-### [D8S2 · Next experiment](../d8s2/)
-
-LPMode is a request. Module byte 93, actual power consumption and optical output were not measured. The fixed request tables for both cages have been compared offline with earlier captures. The next design aims to check each module’s identity, temperature, voltage and power controls, release the requests, read back the state and compare PCS lock, FEC alignment and codeword counts. No D8S2 hardware result is available at this milestone.
+本目录源码采用 [Apache-2.0](../LICENSES/Apache-2.0.txt)，详见 [NOTICE](../NOTICE.md)。

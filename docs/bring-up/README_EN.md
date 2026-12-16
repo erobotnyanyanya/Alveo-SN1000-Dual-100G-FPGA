@@ -59,7 +59,7 @@ For the next capture I want power, telemetry and configuration events on the sam
 
 **The board controller still runs its original firmware.** The 40 MiB backup I made before programming D8 covers only the FPGA configuration flash. It can’t restore the board controller or its settings.
 
-I inspected two historical SN1022 1.1.1.1021 bundles offline, one for Gen3 x16 and one for single Gen4 x8. Their controller application regions matched byte for byte and carried version 3.0.10.1000. The initial board information reply showed 3.0.5. A later [D8S1 query](../../d8s1/#english) confirmed the full version as 3.0.5.1000. The archive checksums matched, but vendor authentication and compatibility with this revision remain unverified.
+I inspected two historical SN1022 1.1.1.1021 bundles offline, one for Gen3 x16 and one for single Gen4 x8. Their controller application regions matched byte for byte and carried version 3.0.10.1000. The initial board information reply showed 3.0.5. A later [D8S1 query](../../d8s1/README_EN.md) confirmed the full version as 3.0.5.1000. The archive checksums matched, but vendor authentication and compatibility with this revision remain unverified.
 
 The historical code considers board identity and stored configuration. It has branches for 720 mV, 850 mV and skipping the target write. Some query paths can return a derived value. These are leads from a different release. The path taken by this card remains unknown, and an update has no demonstrated ability to keep it at 850 mV. The instantaneous VCCINT field in [AMD PG348](https://docs.amd.com/r/en-US/pg348-cms-subsystem/Register-Space) is read-only telemetry.
 
@@ -73,6 +73,6 @@ If the rail keeps coming up at 0.72 V, I’ll check the following before touchin
 ## Four other misleading readings
 
 - **Perfect payloads can hide heavy correction.** In [OPT5](../development/README_EN.md) all 2,048 frames per direction passed while one channel accumulated nearly two million symbol errors in 30 seconds. I now compare per-lane deltas, corrected codewords, FCS and payloads.
-- **A running clock can coexist with a dead link.** The [30-second Windows observation](../../d8/results/host-optics.txt) showed roughly 322 MHz on both MACs without PCS lock or FEC alignment. A [later controller read](../../d8s1/#english) showed both LPMode pins high. Log module presence, reset and LPMode alongside PCS and FEC status.
+- **A running clock can coexist with a dead link.** The [30-second Windows observation](../../d8/results/host-optics.txt) showed roughly 322 MHz on both MACs without PCS lock or FEC alignment. A [later controller read](../../d8s1/README_EN.md) showed both LPMode pins high. Log module presence, reset and LPMode alongside PCS and FEC status.
 - **Check speed as well as endpoint count.** The [two x8 endpoints](../pcie/README_EN.md) negotiated Gen3 on this host. Enumeration verified bifurcation. Throughput still needs DMA measurements.
 - **An hour can wrap a 32-bit frame count.** Reconcile the [725 samples](../../d8/results/counters.txt) by counter width, timestamp and direction after traffic drains. Sequential JTAG reads also introduce sampling skew.
