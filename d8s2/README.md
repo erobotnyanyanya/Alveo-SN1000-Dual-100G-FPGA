@@ -27,7 +27,22 @@ Windows 记录了一次非正常关机，`BugcheckCode=0`，没找到对应的 W
 
 QSFP2 共收到 1,171,990,227 个码字，其中 **48.84% 经过 FEC 纠正**。这个比例按码字数算，不能当作比特误码率（BER）。这轮没发测试帧，不能据此判断丢包率。
 
-680,616,022 个错误符号全部落在 FEC lane 0。通道映射一直是 `0xD8`，对照这版 D8S2 的布线，落在 **QSFP2 接收 CH1**。早期 OPT5 出错的是同一端口的 CH2。正在独立复测，目前只能定位到接收通道，还不能判断故障源。
+680,616,022 个错误符号全部落在 FEC lane 0。通道映射一直是 `0xD8`，对照这版 D8S2 的布线，落在 **QSFP2 接收 CH1**。早期 OPT5 出错的是同一端口的 CH2。
+
+### 不动接线再测一轮，仍是 QSFP2 接收 CH1
+
+第二轮没动接线，也没重载 FPGA。下面两轮都是这次冷启动后的独立空闲观测，计数方向为 QSFP1 → QSFP2。
+
+| 观测窗口 | 已纠正码字 / 总码字 | 纠正占比 | 不可纠正码字 | CH1 错误符号 |
+|---|---:|---:|---:|---:|
+| 60.004 秒 | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
+| 60.002 秒 | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
+
+两轮各有 60 个采样间隔，每个间隔都在纠错。两口每轮都锁定了 61/61 次，错误符号却一直集中在 QSFP2 接收 CH1。反向的纠正码字、不可纠正码字和符号错误增量全是零。
+
+两轮期间 VCCINT 为 0.847–0.850 V，片上温度 55.2–57.9 °C。第二次从 Windows 读链路状态，两路仍是 Gen3 x8，未见 WHEA 事件。
+
+**自动启动、双端点枚举和退出低功耗通过，光路质量未通过。** 两轮都没发测试流量。现有记录还分不清问题出在模块、线缆还是接收器。
 
 ### 断电前的 FPGA 单独重载
 
@@ -90,7 +105,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–26 结果 |
+| 检查 | 阶段 2–27 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -138,7 +153,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 26 · Post-boot symbol errors isolated to QSFP2 RX CH1**
+**Stage 27 · Repeat capture confirms persistent errors on QSFP2 RX CH1**
 
 After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
 
@@ -162,7 +177,22 @@ Both ports showed lock in all 61 samples. The QSFP2 receiver recorded correction
 
 FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This fraction counts codewords and cannot be interpreted as a bit error rate (BER). No test frames were sent, so this capture gives no packet loss measurement.
 
-All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver. An independent repeat is underway. The counters identify the affected channel but do not isolate a faulty component.
+All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
+
+### Repeat capture with the cabling and FPGA state unchanged
+
+I left the cables in place and repeated the idle measurement without reloading the FPGA. Both windows below were recorded after the same cold boot. The counters cover QSFP1 → QSFP2.
+
+| Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
+|---|---:|---:|---:|---:|
+| 60.004 s | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
+| 60.002 s | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
+
+Both receivers showed lock in 61/61 samples per window. In each run the corrected count increased in all 60 intervals. Every symbol error mapped to QSFP2 RX CH1. In the reverse direction, corrected and uncorrectable codeword counts and symbol error counts were unchanged.
+
+VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
+
+**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** Neither capture used test traffic. These measurements do not distinguish a module fault from a cable or receiver fault.
 
 **Before the power cycle · Both ports passed two independent idle link checks after a single FPGA reload.**
 

@@ -253,7 +253,22 @@ Both ports showed lock in all 61 samples. The QSFP2 receiver recorded correction
 
 FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This fraction counts codewords and cannot be interpreted as a bit error rate (BER). No test frames were sent, so this capture gives no packet loss measurement.
 
-All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver. An independent repeat is underway. The counters identify the affected channel but do not isolate a faulty component.
+All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
+
+### Repeat capture with the cabling and FPGA state unchanged
+
+I left the cables in place and repeated the idle measurement without reloading the FPGA. Both windows below were recorded after the same cold boot. The counters cover QSFP1 → QSFP2.
+
+| Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
+|---|---:|---:|---:|---:|
+| 60.004 s | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
+| 60.002 s | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
+
+Both receivers showed lock in 61/61 samples per window. In each run the corrected count increased in all 60 intervals. Every symbol error mapped to QSFP2 RX CH1. In the reverse direction, corrected and uncorrectable codeword counts and symbol error counts were unchanged.
+
+VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
+
+**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** Neither capture used test traffic. These measurements do not distinguish a module fault from a cable or receiver fault.
 
 ## Next steps
 
