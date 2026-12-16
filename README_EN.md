@@ -1,4 +1,4 @@
-# Alveo SN1000 FPGA NIC design
+# FPGA Design for the Alveo SN1000 SmartNIC
 
 ## [中文说明 →](README.md) · Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8
 

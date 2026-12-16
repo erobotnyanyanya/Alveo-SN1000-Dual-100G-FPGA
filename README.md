@@ -1,6 +1,6 @@
-# Alveo SN1000 FPGA 网卡设计
+# Alveo SN1000 SmartNIC 设计
 
-## [English README →](README_EN.md) · Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8
+## [English →](README_EN.md) · Alveo&nbsp;SN1000 Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8&nbsp;SmartNIC
 
 [编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
