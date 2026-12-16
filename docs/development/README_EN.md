@@ -542,7 +542,17 @@ The 0.9.6.2 hardware run sent all 255 frames per direction in one batch. To see 
 
 The test can record up to 15 sets of RX queue observations per endpoint. It also tries an invalidation sequence based on OpenNIC. The idle check requires both endpoints to report idle together on three consecutive samples, followed by an independent recheck.
 
-The offline build and regression suite passed, including 12,608 queue-access fault injections, 102,500 frame checks, 307 deployment error cases and an integration test for the report parser. The driver has not been installed or tested on the card. The 0.9.6.2 hardware run remains in `DMA_HOLD`. Queue drain is still unconfirmed.
+The offline build and regression suite passed, including 12,608 queue-access fault injections, 102,500 frame checks, 307 deployment error cases and an integration test for the report parser.
+
+<a id="d8s4-staged-board"></a>
+
+### KMDF 0.9.6.3 · RX W1 changed on the first frame
+
+Both endpoints negotiated Gen3 x8. Within one GO, each direction reached cumulative totals of 1, 32, 128 and 255 frames. All 510 payloads (64 bytes each) and their completions matched. Both endpoints passed ACK and STOP marker checks. Corrected and uncorrectable FEC counts stayed flat.
+
+The 15 RX samples per endpoint showed W1 moving from `0x200` to `0x300` on the first frame. It still read `0x300` at the final check. Queue drain remains unconfirmed. Both endpoints remain in `DMA_HOLD` with their mappings retained.
+
+An offline replay and eight negative cases were added. This finite run did not test ring wraparound, sustained throughput or operation as a network adapter.
 
 ## Next steps
 
