@@ -464,6 +464,14 @@ The testbench staggered the two marker responses during queue shutdown. In the t
 
 The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. It remains unsigned and uninstalled. D8S4 is still in place and route. No DMA transfers have run on the card.
 
+### D8S4 · Per-port drain logic and the EQDMA completion context
+
+After `link_design` completed, the pre-optimization netlist showed a separate C2H drain controller for each port and a PF0 on each host endpoint. Final routing and timing checks are still pending. The FPGA has not been reconfigured and flash is unchanged.
+
+A new EQDMA 5 model variant follows the Xilinx Linux receive queue implementation for the completion context direction bit (`CMPT W4[18]`) while retaining polling on Windows. When the model dropped the bit on readback, neither endpoint rang its doorbell. The standalone encoder passed 24 CPU test vectors, and all 76 integration replays passed.
+
+This combination still needs a host DMA test on the card. The replay provides no evidence linking the direction bit to the earlier Windows crash.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
