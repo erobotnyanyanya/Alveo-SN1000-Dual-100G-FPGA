@@ -2,7 +2,7 @@
 
 ## [English →](README_EN.md) · Alveo&nbsp;SN1000 Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8&nbsp;SmartNIC
 
-[编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
+[编译](#编译-d8) · [引脚与通道](docs/board/) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
 起初就是想在 Windows 下把这张 Alveo SN1000 当双口 100G 网卡用。翻开 Xilinx 2022 年的 [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2)，板卡规格写着 2×100G QSFP28，100GbE 配置却只列了 Port 1。
 

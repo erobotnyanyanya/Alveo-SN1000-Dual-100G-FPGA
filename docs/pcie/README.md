@@ -1,6 +1,6 @@
 # SN1000 单槽双端点架构 · PCIe 3.0 x16 → 4.0 x8 × 2
 
-<a id="english"></a>**[English →](README_EN.md)** · [D8 基线](../../d8/) · [项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt)
+<a id="english"></a>**[English →](README_EN.md)** · [D8 基线](../../d8/) · [项目首页](../../README.md) · [开发日志](../development/) · [顶层 RTL](../../d8/p9/src/open_nic_shell.sv) · [上机记录](../../d8/results/host-links.txt) · [引脚与通道](../board/)
 
 [C3](../../c3/) 在一套主机 QDMA 上开两个物理功能，按 PF0 和 PF1 区分光口。队列分开了，两个口往主机搬数据还得挤同一条 Gen3 x16。两口一起收包，约 200 Gb/s 的流量全压在 C2H 方向，单条链路的上限只有约 126 Gb/s。
 
@@ -17,6 +17,8 @@
 | QSFP2（4 × GTM） | CMAC0 ↔ [主机端点 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) · `PCIE4C_X0Y1` | [7:0] | refclk[0] | 插槽 PERST# |
 | QSFP1（4 × GTY） | CMAC1 ↔ [主机端点 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) · `PCIE4C_X0Y0` | [15:8] | refclk[1] | 插槽 PERST# |
 | 板载 Arm | [d8_arm](../../d8/p9/src/d8_arm.sv) · [`PCIE4C_X0Y2`](../../d8/p9/src/qdma_subsystem/vivado_ip/qdma_no_sriov_1_au45n.tcl) | [23:16] | refclk[2] | 独立复位 |
+
+表中按 IP 配置写作 `PCIE4C_X0Y*`。[网表检查脚本](../../d8/dual_x8/phy/review.tcl#L148-L151)核对原语 LOC 时用的是 `PCIE4CE4_X0Y*`。
 
 板载 Arm 的 x8 不占主机插槽的 16 条通道，也不计入主机带宽。RTL 已经接上桥接逻辑，AXI-Lite 能返回设计标识和端口号。Arm 软件和业务通路留到双口 QSFP28 和 Windows 驱动稳定后再做。
 

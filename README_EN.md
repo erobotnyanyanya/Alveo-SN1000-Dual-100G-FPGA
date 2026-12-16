@@ -2,7 +2,7 @@
 
 ## [中文说明 →](README.md)
 
-[Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
+[Build](#build-d8) · [Pin map](docs/board/README_EN.md) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
 This project started with a straightforward goal: run an Alveo SN1000 as a dual-port 100GbE NIC under Windows. Xilinx's 2022 datasheet, [DS989 v1.4](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), lists `2×100G QSFP28` under board hardware specifications while listing only `Port 1` for the supported 100GbE network configuration.
 

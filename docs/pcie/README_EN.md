@@ -1,6 +1,6 @@
 # SN1000 PCIe Topology · Splitting One x16 Slot into Dual Gen4 x8 Endpoints
 
-**[中文说明 →](README.md)** · [Project home](../../README_EN.md) · [D8 baseline](../../d8/README_EN.md) · [Development log](../development/README_EN.md) · [Top-level RTL](../../d8/p9/src/open_nic_shell.sv) · [Host link snapshot](../../d8/results/host-links.txt)
+**[中文说明 →](README.md)** · [Project home](../../README_EN.md) · [D8 baseline](../../d8/README_EN.md) · [Development log](../development/README_EN.md) · [Top-level RTL](../../d8/p9/src/open_nic_shell.sv) · [Host link snapshot](../../d8/results/host-links.txt) · [Pin map](../board/README_EN.md)
 
 The [C3 prototype](../../c3/README_EN.md) assigned PF0 and PF1 to separate optical ports on one host QDMA instance. Both functions shared a Gen3 x16 link. Two 100GbE receivers can deliver nearly 200 Gb/s in the card-to-host direction, well past the 126 Gb/s that link can carry after line coding. C3 reached place and route but never ran on the card.
 
@@ -17,6 +17,8 @@ The [top level](../../d8/p9/src/open_nic_shell.sv) exposes 24 lanes on `pcie_rxp
 | Front-panel `QSFP2` (4 × GTM) | `CMAC0` ↔ [Host 0](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host0_au45n.tcl) · `PCIE4C_X0Y1` | `[7:0]` | `refclk[0]` | Shared slot `PERST#` |
 | Front-panel `QSFP1` (4 × GTY) | `CMAC1` ↔ [Host 1](../../d8/p9/src/qdma_subsystem/vivado_ip/d8_host1_au45n.tcl) · `PCIE4C_X0Y0` | `[15:8]` | `refclk[1]` | Shared slot `PERST#` |
 | Onboard Arm SoC (reserved) | `d8_arm` (`PCIE4C_X0Y2`) | `[23:16]` | `refclk[2]` | Dedicated board reset |
+
+The table uses the IP setting `PCIE4C_X0Y*`. The [netlist check](../../d8/dual_x8/phy/review.tcl#L148-L151) expects `PCIE4CE4_X0Y*` for the primitive LOC.
 
 ### Identifying a port
 
