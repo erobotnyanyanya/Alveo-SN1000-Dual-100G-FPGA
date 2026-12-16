@@ -1,4 +1,4 @@
-# Alveo SN1000 SmartNIC 设计
+# Alveo SN1000 双口 100GbE + 双路 Gen4 x8 SmartNIC
 
 ## [English →](README_EN.md) · Alveo&nbsp;SN1000 Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8&nbsp;SmartNIC
 
