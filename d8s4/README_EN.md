@@ -24,7 +24,9 @@ Backpressure can delay a transfer. A single watchdog spans all four busy states,
 
 Host software still needs to check queue errors and writeback ownership before reclaiming the queue.
 
-[Reopening the routed lab build](../docs/development/README_EN.md#d8s4-route) confirmed +0.019 ns setup slack and just +0.001 ns hold slack across the design. The 18 existing critical CDC destinations remain. The QDMA paths passed review and the offline D8S4 build is complete. The upgrade began after a [60-second idle check on D8S3](../docs/development/README_EN.md#d8s4-preflight). Post-write verification and host DMA tests are pending.
+[Reopening the routed lab build](../docs/development/README_EN.md#d8s4-route) confirmed +0.019 ns setup slack and just +0.001 ns hold slack across the design. The 18 existing critical CDC destinations remain. The QDMA paths passed review and the offline D8S4 build is complete. The upgrade began after a [60-second idle check on D8S3](../docs/development/README_EN.md#d8s4-preflight).
+
+D8S4 is in FPGA configuration flash. An [independent 40 MiB readback](../docs/development/README_EN.md#d8s4-flash) matched byte for byte. Flash boot and dual-endpoint enumeration await a power cycle. The new drivers remain uninstalled and host DMA is untested.
 
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 

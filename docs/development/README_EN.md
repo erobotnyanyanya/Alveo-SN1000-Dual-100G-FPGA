@@ -501,7 +501,17 @@ With D8S3 still on the card, both PCIe links negotiated Gen3 x8. Windows used th
 
 The read-only UMDF 0.8.5 candidate for D8S4 built successfully and passed offline fault injection tests. Its read set covers 95 BAR0 entries and 45 BAR2 entries per endpoint. The KMDF 0.9.4 candidate only exercises buffer management. Neither candidate has been installed. Host memory DMA remains untested.
 
-Offline checks passed for both the D8S4 flash sectors and the D8S3 recovery package. The upgrade is underway. Post-write verification is pending.
+Offline checks passed for both the D8S4 flash sectors and the D8S3 recovery package.
+
+<a id="d8s4-flash"></a>
+
+### D8S4 · Verifying the first 40 MiB of FPGA configuration flash
+
+Before programming, the first 40 MiB matched the previous D8S3 post-write readback byte for byte. A separate D8S3 rollback package covers complete sectors.
+
+The SPI x4 update covered the first 567 sectors of 64 KiB each. The 37,140,884-byte configuration payload left 18,028 bytes at the end of the last sector, which retained their original contents. After Vivado reported a successful Program/Verify, an independent 40 MiB readback matched the expected contents byte for byte. All 4,802,156 bytes following the payload in that range were unchanged, including the tail of the last sector.
+
+The host stayed up throughout programming and logged no new WHEA events. The programming session is closed. Booting D8S4 from flash and enumerating both endpoints in Windows still need a power cycle. The new drivers remain uninstalled and host memory DMA is untested.
 
 ## Next steps
 
