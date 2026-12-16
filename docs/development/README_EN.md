@@ -255,23 +255,26 @@ FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This 
 
 All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
 
-### Three idle captures after one cold boot
+### Four idle captures after one cold boot
 
-These three read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
+These four read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
 
 | Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
 |---|---:|---:|---:|---:|
 | 60.004 s | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
 | 60.002 s | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
 | 60.016 s | 370,478,084 / 1,172,185,805 | 31.61% | 0 | Not reported |
+| 60.013 s | 258,633,904 / 1,172,164,470 | 22.06% | 0 | 270,866,768 |
 
-Both receivers remained locked throughout all three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
+Both receivers remained locked throughout the first three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
 
-The fraction of corrected codewords fell to **31.61%**, but the count increased in all 60 intervals of each capture. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
+About 30 minutes after the cold boot, the fourth capture showed **22.06%** corrected codewords without intervention. All 270,866,768 symbol errors were on QSFP2 RX CH1. The other three lanes and the reverse direction showed no new errors.
+
+The corrected count increased in all 60 intervals of each of the four captures. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
 
 During the first two captures, VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
 
-**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the three captures. These measurements do not distinguish a module fault from a cable or receiver fault.
+**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the four captures. These measurements do not distinguish a module fault from a cable or receiver fault.
 
 ### Comparing the two D8S2 startup traces
 
@@ -294,7 +297,7 @@ For comparison, the original [D8 endurance run](../../d8/results/endurance_verif
 
 ## D8S3 · A single RX restart on QSFP2
 
-The correction rate fell from 48.84% to 31.61% across three D8S2 captures without intervention. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
+The fraction of corrected codewords fell from 48.84% to 22.06% across four D8S2 captures without intervention. A lower count after a restart alone would therefore tell us little about the effect of the restart. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
 
 The two independent Gen4 x8 QDMA configurations, CMACs, board controller commands and VIO layout carry over from D8S2. The restart covers all four GTM RX lanes on QSFP2, even though the errors were concentrated on CH1. It does not directly reset PCIe or TX. The peer may briefly report a fault.
 
@@ -306,7 +309,7 @@ The two independent Gen4 x8 QDMA configurations, CMACs, board controller command
 
 Compare B − A with D − C. Keeping all four snapshots avoids counting across the reset, which could clear a counter and make the error rate appear to drop to zero.
 
-Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. Vivado project generation is underway. There are no D8S3 hardware results yet, including whether CH1 corrections stop after the restart.
+Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. Vivado generated the project, all 88 physical pin checks passed and synthesis started. There are no D8S3 hardware results yet, including whether CH1 corrections stop after the restart.
 
 ## Next steps
 

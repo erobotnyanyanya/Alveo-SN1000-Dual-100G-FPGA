@@ -29,24 +29,26 @@ QSFP2 共收到 1,171,990,227 个码字，其中 **48.84% 经过 FEC 纠正**。
 
 680,616,022 个错误符号全部落在 FEC lane 0。通道映射一直是 `0xD8`，对照这版 D8S2 的布线，落在 **QSFP2 接收 CH1**。早期 OPT5 出错的是同一端口的 CH2。
 
-### 同一次冷启动，分三段看 QSFP2 接收 CH1
+### 同一次冷启动，分四段看 QSFP2 接收 CH1
 
-整机只断电启动了一次，之后没动接线、没复位，也没刷卡。下面是 QSFP1 → QSFP2 的三段只读空闲采样，段与段之间有间隔。另有一次采集中断，没计入统计。
+整机只断电启动了一次，之后没动接线、没复位，也没刷卡。下面是 QSFP1 → QSFP2 的四段只读空闲采样，段与段之间有间隔。另有一次采集中断，没计入统计。
 
 | 观测窗口 | 已纠正码字 / 总码字 | 纠正占比 | 不可纠正码字 | CH1 错误符号 |
 |---|---:|---:|---:|---:|
 | 60.004 秒 | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
 | 60.002 秒 | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
-| 60.016 s | 370,478,084 / 1,172,185,805 | 31.61% | 0 | Not reported |
 | 60.016 秒 | 370,478,084 / 1,172,185,805 | 31.61% | 0 | 未提供 |
+| 60.013 秒 | 258,633,904 / 1,172,164,470 | 22.06% | 0 | 270,866,768 |
 
-两口一直保持锁定，前两段每口各有 61/61 次锁定采样。第三段错误仍集中在 QSFP2 接收 CH1。三段里双向都没有新增不可纠正码字，反向新增纠正码字也为零。
+前三段两口一直保持锁定，前两段每口各有 61/61 次锁定采样。第三段错误仍集中在 QSFP2 接收 CH1。四段里双向都没有新增不可纠正码字，反向新增纠正码字也为零。
 
-纠正码字占比降到了 **31.61%**，但三段各有 60 个采样间隔，每个间隔里纠正计数都在涨。即使扣掉启动时的累计值，纠错也一直在发生。表里的百分比按码字计算，不能当作 BER。
+第四段在冷启动约 30 分钟后采集。没改接线、没复位，也没刷卡，纠正码字占比就降到了 **22.06%**。270,866,768 个错误符号仍全部集中在 QSFP2 接收 CH1，另外三路和反向都没新增错误。
+
+四段各有 60 个采样间隔，每个间隔里纠正计数都在涨。即使扣掉启动时的累计值，纠错也一直在发生。表里的百分比按码字计算，不能当作 BER。
 
 前两轮期间 VCCINT 为 0.847–0.850 V，片上温度 55.2–57.9 °C。第二次从 Windows 读链路状态，两路仍是 Gen3 x8，未见 WHEA 事件。
 
-**自动启动、双端点枚举和退出低功耗通过，光路质量未通过。** 三段都没发测试流量。现有记录还分不清问题出在模块、线缆还是接收器。
+**自动启动、双端点枚举和退出低功耗通过，光路质量未通过。** 四段都没发测试流量。现有记录还分不清问题出在模块、线缆还是接收器。
 
 ### 两次启动发给板管的 71 条命令逐字节相同
 
@@ -128,7 +130,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–29 结果 |
+| 检查 | 阶段 2–31 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -176,7 +178,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 29 · QSFP2 RX CH1 corrections persisted across three idle captures**
+**Stage 31 · QSFP2 RX CH1 corrections persisted across four idle captures**
 
 After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
 
@@ -202,24 +204,26 @@ FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This 
 
 All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
 
-### Three idle captures after one cold boot
+### Four idle captures after one cold boot
 
-These three read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
+These four read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
 
 | Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
 |---|---:|---:|---:|---:|
 | 60.004 s | 572,434,040 / 1,171,990,227 | 48.84% | 0 | 680,616,022 |
 | 60.002 s | 525,074,643 / 1,171,950,911 | 44.80% | 0 | 610,315,278 |
 | 60.016 s | 370,478,084 / 1,172,185,805 | 31.61% | 0 | Not reported |
-| 60.016 秒 | 370,478,084 / 1,172,185,805 | 31.61% | 0 | 未提供 |
+| 60.013 s | 258,633,904 / 1,172,164,470 | 22.06% | 0 | 270,866,768 |
 
-Both receivers remained locked throughout all three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
+Both receivers remained locked throughout the first three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
 
-The fraction of corrected codewords fell to **31.61%**, but the count increased in all 60 intervals of each capture. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
+About 30 minutes after the cold boot, the fourth capture showed **22.06%** corrected codewords without intervention. All 270,866,768 symbol errors were on QSFP2 RX CH1. The other three lanes and the reverse direction showed no new errors.
+
+The corrected count increased in all 60 intervals of each of the four captures. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
 
 During the first two captures, VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
 
-**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the three captures. These measurements do not distinguish a module fault from a cable or receiver fault.
+**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the four captures. These measurements do not distinguish a module fault from a cable or receiver fault.
 
 ### Comparing the two D8S2 startup traces
 
