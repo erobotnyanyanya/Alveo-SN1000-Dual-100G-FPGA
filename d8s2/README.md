@@ -3,6 +3,14 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
+### 整机断电后重新枚举
+
+整机完全断电再开机，Windows 重新枚举出两个 `10EE:9048`，分别挂在两个独立的 PCIe 根端口下。两端最高都支持 Gen4 x8，这次实际协商到的都是 **Gen3 x8**。只读诊断驱动 0.8.0.0 两边都显示 OK，问题码均为 0。
+
+Windows 记录了一次非正常关机，`BugcheckCode=0`，没找到对应的 WHEA 或 BugCheck 事件。板端还在核对这次加载的 FPGA 版本和两个光口的状态。前面 60 秒和 300 秒的空闲测试都在这次断电之前。
+
+### 断电前的 FPGA 单独重载
+
 **D8S2 已从 Flash 加载。** SmartLynq 只触发了一次 FPGA 重载。随后连续读了三次，每次都是 `DONE=1`、`EOS=1`、`USERCODE=0x44385332`。VCCINT 为 0.847–0.850 V。主机没重启，系统日志未见异常。
 
 这次没做整机断电自启动，也没验证 Windows 重新枚举。
@@ -18,7 +26,7 @@
 | QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 各 0 |
 | QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 各 0 |
 
-PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机没有新增 WHEA 事件。主机没重启，整机冷启动、Windows 重新枚举和两路协商速率、宽度还要另测。
+PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机没有新增 WHEA 事件。这轮主机没重启，只读了链路指示。
 
 这 60 秒没发测试帧，只看空闲链路。之前的[一小时满载记录](../d8/results/endurance_verified.txt)来自 D8，D8S2 的吞吐还没测。
 
@@ -35,7 +43,7 @@ PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机
 
 两路 PCIe 的链路指示各查了 32 次，次次都显示已连接。VCCINT 为 0.847–0.850 V，片上温度为 49.6–57.0 °C。主机没重启，没有新增 WHEA 事件。测完已退出 JTAG 会话。
 
-这轮也没发测试帧，D8S2 吞吐还没测。整机冷启动、Windows 重新枚举和两路 PCIe 协商速率、宽度留到下次开机核对。
+这轮也没发测试帧，D8S2 吞吐还没测。
 
 **写入和独立读回。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
 
@@ -53,7 +61,7 @@ PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机
 
 DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的端组合、3 组 TIMING-7 时钟对均无新增。重新打开最终 DCP，不用缓存重查全部网络，独立 STA 和 DRC 结果与原报告一致。保留 [35-4475 警告及复查记录](../docs/development/)，这版布线可以接受。
 
-三组 QDMA 路径按原始起止引脚和对应时钟逐条复查，121 + 138 + 112 = 371 条全部通过。这批路径的最小建立余量为 +0.191 ns。两路主机端点仍按 Gen4 x8 配置，实际协商速率待测。
+三组 QDMA 路径按原始起止引脚和对应时钟逐条复查，121 + 138 + 112 = 371 条全部通过。这批路径的最小建立余量为 +0.191 ns。两路主机端点仍按 Gen4 x8 配置，整机断电后两端均协商为 Gen3 x8。
 
 [D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。
 
@@ -62,7 +70,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–23 结果 |
+| 检查 | 阶段 2–24 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -92,7 +100,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ### 双端点工程配置
 
-已核对 Vivado 工程中的两个 QDMA 5.1 和两个 CMAC 3.1 实例。两个独立的 PCIe 端点各有自己的 PF0，每个端点最高支持 Gen4 x8，数据接口为 512 bit、250 MHz，BAR2 空间为 16 MiB。Gen4 x8 是单个端点的配置上限。D8S1 实卡上两条链路均协商为 Gen3 x8，D8S2 重载后的协商速率还没测。
+已核对 Vivado 工程中的两个 QDMA 5.1 和两个 CMAC 3.1 实例。两个独立的 PCIe 端点各有自己的 PF0，每个端点最高支持 Gen4 x8，数据接口为 512 bit、250 MHz，BAR2 空间为 16 MiB。Gen4 x8 是单个端点的配置上限。D8S1 实卡上两条链路均协商为 Gen3 x8，这次整机断电后也一样。
 
 ### 第一笔 I²C 读取就报错了
 
@@ -110,7 +118,13 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 23 · Both ports passed two independent idle link checks after a single FPGA reload.**
+**Stage 24 · Windows enumeration after a full power cycle**
+
+After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
+
+Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. FPGA image identification and optical link checks for this boot are still pending. Both idle captures (60 s and 300 s) predate the power cycle.
+
+**Before the power cycle · Both ports passed two independent idle link checks after a single FPGA reload.**
 
 ### First capture · 60 seconds
 
@@ -119,7 +133,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 | QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
 | QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
 
-Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running. Cold boot, Windows re-enumeration and negotiated link speeds and widths still need separate checks.
+Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running.
 
 No test frames were sent. The [one-hour line-rate run](../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
 
@@ -136,7 +150,7 @@ Both 32-bit codeword counters wrapped twice during the longer capture. To verify
 
 Both PCIe links reported up in all 32 checks. VCCINT ranged from 0.847 to 0.850 V and die temperature from 49.6 to 57.0 °C. The host stayed up with no new WHEA events. The JTAG session is closed.
 
-No test frames were sent in either window. D8S2 throughput remains unmeasured. A cold boot, Windows re-enumeration and negotiated PCIe speeds and widths still need separate checks.
+No test frames were sent in either window. D8S2 throughput remains unmeasured.
 
 ### Module initialization
 
@@ -194,7 +208,7 @@ The first I²C read on port one failed and succeeded on the next attempt. The se
 
 ### Dual-endpoint project configuration
 
-The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Vivado reported 16 IP cache hits. Both QDMAs and both CMACs survived synthesis. The startup sequencer accounts for an estimated 734 LUTs and 525 FFs. [Three constraint warnings](../docs/development/README_EN.md) need review during implementation. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. D8S2 link speeds remain unmeasured.
+The generated Vivado project contains two verified QDMA 5.1 instances and two CMAC 3.1 instances. All 88 pin and package checks passed. Vivado reported 16 IP cache hits. Both QDMAs and both CMACs survived synthesis. The startup sequencer accounts for an estimated 734 LUTs and 525 FFs. [Three constraint warnings](../docs/development/README_EN.md) need review during implementation. Each independent PCIe endpoint has its own PF0, a 512-bit interface at 250 MHz and a 16 MiB BAR2 aperture. Each endpoint is configured for up to Gen4 x8. Both links negotiated Gen3 x8 in the D8S1 hardware test. Both links again negotiated Gen3 x8 after the full power cycle.
 
 ### Handling a lost write acknowledgement
 

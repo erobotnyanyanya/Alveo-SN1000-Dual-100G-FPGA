@@ -210,7 +210,7 @@ On the earlier boot, both MAC clocks were running but neither receiver counted a
 | QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
 | QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
 
-Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running. Cold boot, Windows re-enumeration and negotiated link speeds and widths still need separate checks.
+Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running.
 
 No test frames were sent. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
 
@@ -227,7 +227,13 @@ Both 32-bit codeword counters wrapped twice during the longer capture. To verify
 
 Both PCIe links reported up in all 32 checks. VCCINT ranged from 0.847 to 0.850 V and die temperature from 49.6 to 57.0 °C. The host stayed up with no new WHEA events. The JTAG session is closed.
 
-No test frames were sent in either window. D8S2 throughput remains unmeasured. A cold boot, Windows re-enumeration and negotiated PCIe speeds and widths still need separate checks.
+No test frames were sent in either window. D8S2 throughput remains unmeasured.
+
+## 16 December · PCIe enumeration after a full power cycle
+
+After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
+
+Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. FPGA image identification and optical link checks for this boot are still pending. Both idle captures (60 s and 300 s) predate the power cycle.
 
 ## Next steps
 

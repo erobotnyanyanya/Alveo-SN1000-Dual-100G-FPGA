@@ -54,9 +54,11 @@ I shut the host down for 30 seconds with AC still connected. On power-up, both e
 
 The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. Before the update, D8S1 negotiated Gen3 x8 on both links and VCCINT measured 0.847–0.850 V.
 
-The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`. Cold boot and Windows re-enumeration remain unverified.
+The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`.
 
 GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. Each receiver showed lock in 61/61 samples over 60 seconds and 301/301 samples in a separate 300-second capture on the same FPGA boot. Neither port recorded any new corrected or uncorrectable FEC codewords or lane symbol errors. No test frames were sent. [Idle link counters](d8s2/#english)
+
+After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. The FPGA image and optical link status for this boot are still being checked.
 
 ## Build D8
 
