@@ -1,6 +1,8 @@
-# Alveo SN1000 FPGA firmware for dual 100GbE and dual PCIe x8
+# Dual 100GbE FPGA design for Alveo SN1000
 
-[中文](README.md) · [Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
+**[中文说明 →](README.md)** · 双口 100GbE · 双路 PCIe&nbsp;x8
+
+[Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
 Xilinx listed two 100G QSFP28 cages on the Alveo SN1000 in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), but the only supported 100GbE configuration used Port 1. The goal here is to use both ports under Windows.
 
@@ -145,6 +147,6 @@ P9 is the D8 source snapshot and R4 is the build tested on hardware. D8S1 (P10) 
 
 ## Licensing
 
-I developed this firmware with help from GPT-6.3 Astra. The design uses code from [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) and [Taxi](https://github.com/fpganinja/taxi).
+I developed this design with help from GPT-6.3 Astra and used code from [Xilinx OpenNIC Shell](https://github.com/Xilinx/open-nic-shell) and [Taxi](https://github.com/fpganinja/taxi).
 
 Preserve the copyright and license notices in each file. See [NOTICE](NOTICE.md) for upstream revisions, modifications and per-file licensing. The two-layer adapter is distributed separately from the RTL. Only the fabrication files for that revision are included.
