@@ -614,6 +614,13 @@ QSFP1 had a loss-of-lock flag from earlier in the boot, so the original `S4_REVI
 
 The descriptor index wrapped from 255 to 0 and credits fell to zero. All 110 RX W1 reads on each endpoint still returned `0x300`. Three delayed recovery attempts reproduced the same result. The driver retained both DMA buffers. Queue recreation and driver unload were never reached. This run verified a single descriptor wrap. It did not measure sustained throughput.
 
+<a id="d8s4-clear-model"></a>
+### KMDF 0.9.6.9 and NDIS ring replay
+
+With RX W1 still at `0x300` after descriptor wrap, 0.9.6.9 switches the RX software context command from `INV` to `CLEAR`. Both endpoints must still be idle before the driver releases either buffer. The build and fault injection tests passed offline. This version has yet to run on the card.
+
+The NDIS replay exercised the TX and RX rings twice, once with normal queue status and once with RX W1 held at `0x300`. Each run processed 65,553 frames per endpoint under AddressSanitizer with no reported errors. Both runs used simulated queues. Network connectivity and sustained throughput remain untested.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

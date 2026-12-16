@@ -26,6 +26,12 @@
 
 每路 AXI-Stream 为 512 位、250 MHz，按每拍全有效算是 128 Gb/s，控制接口跑 125 MHz。两边各自[跟踪通路就绪和发送排空状态](../../d8/p9/src/utility/d8_path_epoch.sv)。两端均关闭 FLR，共用插槽 `PERST#`。主板拉低这根复位线，两边一起复位。
 
+### 第二套 QDMA 接到哪儿
+
+[AMD 的 U45N 产品页](https://www.amd.com/en/products/accelerators/alveo/u45n/a-u45n-p08g-pq-g.html)把两路 Gen4 x8 都列在主机接口一栏。[DS1014 框图](https://docs.amd.com/r/en-US/ds1014-u45n/Block-Diagram)里，FPGA 到 LX2162A 另走一条板内 Gen3 x8。这两处规格说的都是 U45N。
+
+[OpenNIC Shell 的双 QDMA 示例](https://github.com/Xilinx/open-nic-shell/blob/940907fc99fc8d73dbea0028b3a23095a660a42a/src/open_nic_shell.sv)（940907f）一路接主机，一路接 Arm。D8S4 用了[三个 PCIe 硬核](../../d8/dual_x8/phy/review.tcl#L228-L254)。两路主机端点都上报 Gen4 x8 能力，实机都协商到 Gen3 x8。Arm 侧只做了几个寄存器的读响应，还没验证板内链路能否建起来。
+
 ## 同向带宽怎么算
 
 Gen3 每条 lane 跑 8 GT/s，Gen4 跑 16 GT/s。下表按链路宽度 × 每条 lane 的速率 × 128/130 计算，只扣线路编码开销。TLP 包头、链路层开销和 DMA 效率还会影响实测值。

@@ -86,6 +86,8 @@ FPGA 和板载 Arm 之间还单独留了一条板内 PCIe x8，不占主机插�
 
 [KMDF 0.9.6.8](docs/development/#d8s4-wrap-board) 在双 Gen3 x8 上双向各传 256 帧，每帧 64 字节。512 帧校验通过，两端 CQ ACK 都到 256，STOP 均通过。描述符索引回绕、credit 归零后，RX W1 仍为 `0x300`。排空未确认，两端 DMA 缓冲区都保留了。持续吞吐待测。
 
+[KMDF 0.9.6.9 和 NDIS 收发环回放](docs/development/#d8s4-clear-model)目前只做了离线验证，实卡进度仍以 0.9.6.8 为准。
+
 一小时双口长测跑的是原工程编出的 R4 位流。用全新克隆的公开版 D8 源码建过 Vivado 工程，双端点仿真也跑通了。从综合、布局布线到生成 bit，还没用公开版从头跑一遍。
 
 参考环境为 Windows 11、Vivado 2026.2、Python 3.10+ 和 Git。安装支持 `xcu26-vsva1365-2L-e` 的器件包，并确保 Vivado 可生成 QDMA 5.1、CMAC UltraScale+ 3.1 等所需 IP。只做编译和仿真无需接卡。请在已加载 Vivado 工具环境、能够运行 `python` 和 `vivado.bat` 的 PowerShell 中执行。

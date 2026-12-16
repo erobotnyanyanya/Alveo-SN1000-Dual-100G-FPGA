@@ -96,6 +96,8 @@ The [`D8S4` C2H queue-drain overlay](d8s4/README_EN.md) packages dual-endpoint d
 
 In the [0.9.6.8 hardware run](docs/development/README_EN.md#d8s4-wrap-board), all 512 frames matched. Both CQ ACK counts reached 256 and both STOP checks passed. RX W1 stayed at `0x300` after the descriptor indices wrapped and credits reached zero. The driver retained both DMA buffers.
 
+[KMDF 0.9.6.9 and NDIS ring replay](docs/development/README_EN.md#d8s4-clear-model) have only been tested offline. The last hardware run used 0.9.6.8.
+
 The one-hour optical endurance test ran on the `R4` bitstream built from the original workspace. From a fresh clone of this public repository, Vivado project generation and dual-endpoint XSim simulation have been verified; a full end-to-end synthesis, place-and-route, and bitstream build has not yet been re-run from scratch out of the public clone.
 
 The reference environment uses Windows 11, Vivado 2026.2, Python 3.10+, and Git. Install device support for `xcu26-vsva1365-2L-e` and ensure Vivado has valid licenses to generate `QDMA 5.1` and `CMAC UltraScale+ 3.1` bitstreams. Building and simulating require no card. Run the commands below in a PowerShell session with `python` and `vivado.bat` on `PATH`:

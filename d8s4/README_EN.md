@@ -62,6 +62,8 @@ In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 
 
 [0.9.6.8](../docs/development/README_EN.md#d8s4-wrap-model) added a 256th frame to exercise descriptor wrap. On the [two Gen3 x8 endpoints](../docs/development/README_EN.md#d8s4-wrap-board), all 512 frames matched. CQ ACK reached 256 on each side and both STOP checks passed. After the index wrapped to zero and credits cleared, RX W1 still read `0x300` in all 110 samples per endpoint and on three delayed recovery attempts. Both buffers remain allocated. QSFP1 retained `S4_REVIEW_REQUIRED` due to an earlier loss of lock.
 
+[KMDF 0.9.6.9 and NDIS ring replay](../docs/development/README_EN.md#d8s4-clear-model) have only been tested offline. The last hardware run used 0.9.6.8.
+
 Safe RX drain and buffer release remain unconfirmed. Repeated DMA batches, Gen4 x8 negotiation on both links and sustained throughput remain untested.
 
 ## Build
