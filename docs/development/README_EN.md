@@ -401,6 +401,14 @@ All five offline readback tests passed. They covered slow module initialization,
 
 One request from the controller can still lead to more than one RX restart. The CMAC watchdog may retry after 750 ms. The decoder flags that possibility, but the controller only counts its own request.
 
+<a id="bar2-s3"></a>
+
+### Reading both BAR2 windows under Windows
+
+The 0.8 diagnostic driver read 45 words twice from each endpoint. PORT1 mapped to QSFP1 and PORT0 to QSFP2. Both snapshot sequence numbers advanced by 11. Both ports returned status `0x82`, CMAC state `0xF183` and lane map `0xD8`.
+
+The queues stayed disabled. No DMA transfers took place. With both host links up, the FPGA inhibits the onboard packet test. The earlier line-rate run used a standalone carrier. For the RX restart counters, use the [JTAG reader](../../d8s3/README_EN.md#readback).
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

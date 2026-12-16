@@ -45,6 +45,42 @@ python -B d8s3/build.py out --start bit
 
 [开发日志和实测进度](../docs/development/#d8s3)
 
+<a id="readback"></a>
+
+## 上板读重训前后的计数
+
+D8S3 在 FPGA 启动后自己跑一轮。四张快照会留在板上，晚点接 JTAG 也能读。重复执行读回命令不会再触发重训，也不会清计数。
+
+用同一次构建出的 bit 和 LTX。这里按从 Flash 启动的状态检查，VCCINT 应稳定在 0.85 V。两只模块按[烤机接法](../README.md#两个光口两种收发器)直连，两路主机 PCIe 都要在线，DMA 和发包自测保持空闲。在 Vivado Hardware Manager 里打开目标，选中要读的 XCU26。把 Tcl Console 的当前目录切到仓库根目录，执行下面两行。
+
+```tcl
+source d8s3/readback/observe.tcl
+::d8s3::readback out/p12/r4/n6_44385333_lab.ltx out/run01
+```
+
+每次用新目录。[读回脚本](readback/observe.tcl)会等控制器跑完，最多等 280 秒。48 个字的寄存器窗口连读两遍，分别存到 `trial.hex` 和 `trial_confirm.hex`，采样记录存到 `observe.log`。脚本只在本地关联探针，读板上状态和计数，不读板管串口抓包。
+
+想接着看两个口的实时计数，在命令末尾加 `60` 或 `300`。例如 `::d8s3::readback out/p12/r4/n6_44385333_lab.ltx out/run02 300` 会用 VIO 再采五分钟。重训前后的两个窗口仍各是 60 秒。
+
+回到系统终端，在仓库根目录跑[解码脚本](readback/report.py)。看带五分钟采样的那份，把目录换成 `out/run02`。
+
+```sh
+python -B d8s3/readback/report.py out/run01
+```
+
+先看 `S3_PRE` 和 `S3_POST`。两行分别列出 QSFP2 重训前后的已纠正码字数、总码字数、不可纠正码字数和 CH1–CH4 符号错误增量。百分比是纠正过的码字占比，不能当 BER。每个窗口单独按 32 位回绕算差值，五分钟实时采样则逐秒累加，跨两次回绕也能算。
+
+| 判定 | 怎么看 |
+| --- | --- |
+| `BOTH_CLEAN` | 前后都没错，没复现故障 |
+| `CH1_TO_ZERO` | 前面只有 CH1 在纠错，后面没有新增，单凭这一轮还不能定因 |
+| `POST_ERRORS` | 重训后仍有错误或出现新错误 |
+| `PRE_OTHER_ERRORS` | 前面有其他类型的错误，后面没错 |
+
+脚本返回非零时，先看 `phase`、`error`、`issued`、`rx_seen`、`tx_seen` 和 `relock_ms`。读回时还会检查镜像标识、启动状态、电压和温度。超时或两次读数不一致都不能算通过。这组测试不测 DMA 吞吐。
+
+没有板卡也能跑 `python -B d8s3/readback/test_observe.py`，需要 Python 3.10+ 和 tkinter/Tcl。[测试脚本](readback/test_observe.py)用模拟的 AXI、SysMon 和 VIO 应答跑完整个 Tcl 入口。实验室实测用的是另一套连接封装，公开版入口目前只做过离线测试。
+
 ## 跑仿真
 
 在仓库根目录执行。用 Python 3 和 Vivado 自带的 XSim，已在 2026.2 测试。加载 Vivado 环境后直接跑，也可以在命令后加 `--vivado` 指定含 `bin` 和 `data` 的安装目录。

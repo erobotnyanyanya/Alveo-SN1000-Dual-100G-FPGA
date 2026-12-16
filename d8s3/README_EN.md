@@ -8,6 +8,40 @@ D8S3 takes two 60-second idle measurements on the same boot. The first starts on
 
 Each window has its own start and end snapshots. Subtracting across the restart would mix two counter epochs.
 
+<a id="readback"></a>
+
+## Read the RX counters on your card
+
+D8S3 runs the trial once per FPGA startup. You can connect later. Reading the four stored snapshots again will neither restart RX nor clear counters.
+
+Use the matching bitstream and LTX from the same build. This reader expects the verified flash boot state, VCCINT near 0.85 V, both host links up with DMA idle, and the two initialized ports connected as in the [bench setup](../README_EN.md#line-rate-test). Keep the packet test off. Open the target in Vivado Hardware Manager and select the intended XCU26. From the repository root in the Tcl console, run:
+
+```tcl
+source d8s3/readback/observe.tcl
+::d8s3::readback out/p12/r4/n6_44385333_lab.ltx out/run01
+```
+
+Use a new output directory each time. The [reader](readback/observe.tcl) waits up to 280 seconds for a terminal state, reads the 48-word window twice and saves `trial.hex`, `trial_confirm.hex` and `observe.log`. It attaches local probe metadata and reads only status registers and counters. No UART trace data is collected. For another 60 or 300 seconds of live monitoring on both ports, append the duration to the call, e.g. `::d8s3::readback out/p12/r4/n6_44385333_lab.ltx out/run02 300`. This adds a separate VIO capture. The two stored windows remain 60 seconds each.
+
+Run the [decoder](readback/report.py) from a shell at the repository root. Use `out/run02` for the extended capture.
+
+```sh
+python -B d8s3/readback/report.py out/run01
+```
+
+`S3_PRE` and `S3_POST` show corrected/total codewords, uncorrectable codewords and CH1–CH4 symbol deltas on QSFP2. The percentage counts corrected codewords, not erroneous bits. The decoder subtracts modulo 2³² inside each window. It sums successive samples for live counters so a five-minute interval can span multiple wraps.
+
+| Result | Meaning |
+| --- | --- |
+| `BOTH_CLEAN` | Neither window had errors. There was no fault to clear. |
+| `CH1_TO_ZERO` | CH1 corrections before the request, none afterwards. This alone does not establish cause. |
+| `POST_ERRORS` | Errors in the second window. |
+| `PRE_OTHER_ERRORS` | The first window had a different error pattern and the second was clean. |
+
+A nonzero exit calls for review. Check `phase`, `error`, `issued`, `rx_seen`, `tx_seen` and `relock_ms` first. The reader checks image ID, boot status, rails and temperature. A timeout or mismatched reads do not count as a clean run. These measurements do not test DMA throughput.
+
+To test the public reader without hardware, run `python -B d8s3/readback/test_observe.py` with Python 3.10+ and tkinter/Tcl. The [tests](readback/test_observe.py) run the Tcl entry point against synthetic AXI, SysMon and VIO responses. The lab capture used a separate connection wrapper. This public wrapper has only been tested offline.
+
 ## Run the testbenches
 
 Use Python 3 from the repository root. The first command checks source hashes without Vivado. The second runs all three tests with XSim (tested with Vivado 2026.2). Source the Vivado environment first or pass `--vivado` followed by the installation directory containing `bin` and `data`.

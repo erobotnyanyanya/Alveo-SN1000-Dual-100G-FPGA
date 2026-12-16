@@ -76,6 +76,8 @@ QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM。[Taxi](https://github.com/fpganinja/
 
 有一次等到 DS12 黄灯熄灭，又连读了十次 VCCINT，十次都是 `0.721 V`。烤机那版按 0.85 V 模型跑时序，WNS 只剩 +0.023 ns，WHS 只剩 +0.004 ns。还有 18 项 Critical CDC 待复核。重新跑实现时也要核对外部复位、GPIO 和 UART 约束。板管固件暂时没改。[电压记录和排查过程](docs/bring-up/)
 
+[上板读重训前后的计数](d8s3/#readback) · [Windows 双路 BAR2 读回](docs/development/#bar2-s3)
+
 ## 编译 D8
 
 要跑 QSFP2 接收端重启实验，直接用 [D8S3 构建脚本](d8s3/#编译-d8s3)。

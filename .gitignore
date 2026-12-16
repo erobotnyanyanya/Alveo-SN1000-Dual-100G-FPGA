@@ -84,3 +84,6 @@
 !/d8s3/flow/link.tcl
 !/d8s3/flow/bit.tcl
 !/d8s3/flow/audit_rx.tcl
+!/d8s3/readback/observe.tcl
+!/d8s3/readback/report.py
+!/d8s3/readback/test_observe.py
