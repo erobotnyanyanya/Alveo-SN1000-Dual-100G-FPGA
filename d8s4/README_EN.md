@@ -2,11 +2,27 @@
 
 [中文](README.md) · [Development notes](../docs/development/README_EN.md) · [D8S3](../d8s3/README_EN.md)
 
-A completion can still be stalled when the last payload beat reaches QDMA. D8S4 holds off the STOP acknowledgement until a marker has made the round trip through the local queue. Both endpoints use QID 0. Each has its own controller and waits for its own response.
+On the last beat of a C2H packet, the data channel can have `TVALID`, `TREADY` and `TLAST` high while the completion channel still has `TREADY` low. The two streams have independent flow control. A driver that tears down the receive queue as soon as the data channel goes idle could leave the last completion stranded.
 
-* The [endpoint](src/utility/d8_endpoint.sv) requests a marker once outstanding traffic has drained.
-* The [C2H datapath](src/utility/d8_c2h.sv) sends a 64-byte marker in one beat. An extra bit in the 44-bit completion FIFO distinguishes markers from ordinary packets.
-* The [QDMA wrapper](src/utility/d8_qdma.sv) routes QSTS back to the controller. A matching response can arrive on the same cycle as the marker completion handshake. A timeout, bad token, wrong queue or port, or an error response latches a failure. A late reply cannot clear it.
+On `STOP`, the [endpoint](src/utility/d8_endpoint.sv) finishes packets already in flight and stops admitting new ones. It increments `outstanding` on the first beat of each accepted receive frame and decrements it when QDMA accepts the corresponding completion. Before requesting a marker, the endpoint waits for that counter to reach zero, the CMAC transmit path to drain and both C2H interfaces to go idle. A DMA fault blocks the request.
+
+### Following a marker through the FIFO
+
+The [C2H datapath](src/utility/d8_c2h.sv) sends one 64-byte marker to the local QDMA core per drain. It occupies one beat on the 512-bit interface and never reaches the optical port. The register slice carries `inject` alongside the payload as `c2h_ctrl_marker`. The control ECC calculation also includes `inject`.
+
+When QDMA accepts the beat, the datapath queues the packet ID and marker flag in the completion FIFO. The flag occupies the extra bit that widened the FIFO from 43 to 44 bits. On readout it selects the marker controls and the packet-ID token for the completion. Accepting that completion leaves `outstanding` unchanged.
+
+### Same queue number, independent replies
+
+In the cross-connected simulation, each port receives 255 frames on QID 0 and sends marker ID 256. The testbench holds off the second reply for 3,000 local clock cycles and checks that the second STOP stays pending while the first endpoint can stop independently.
+
+Each endpoint has its own PCIe hard block, QDMA instance, PF0 and 250 MHz stream clock. The [QDMA wrapper](src/utility/d8_qdma.sv) routes each core’s `QSTS` output directly to its local controller. A reply on one port cannot satisfy a request on the other, even when both IDs match.
+
+For a valid `QSTS` beat with `opcode=0`, the controller checks the queue ID, port ID, token and three low status bits. Other opcodes are ignored. A reply can arrive as early as the marker completion handshake. Before software sees a successful `STOP`, the endpoint releases the datapath, waits for the quiet counter to expire and synchronizes the acknowledgement into the 125 MHz BAR2 clock domain.
+
+Backpressure can delay a transfer. A single watchdog spans all four busy states, from marker injection through receipt of the reply. Changing states does not restart the timer. A timeout or an early, duplicate or mismatched reply latches a fault. A later match cannot clear it. A C2H drop or error reported by QDMA during drain also causes the endpoint to reject the pending `STOP`.
+
+Host software still needs to check queue errors and writeback ownership before reclaiming the queue.
 
 The lab build passed synthesis and `link_design`. The pre-optimization netlist contains both PF0s and both marker controllers. Final routing, timing sign-off and host DMA tests are pending. Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
