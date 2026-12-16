@@ -319,7 +319,7 @@ Vivado completed top-level `synth_design` with no errors or critical warnings. I
 
 The 32-bit codeword counters wrapped twice during the five-minute D8S2 capture. To exercise that boundary in simulation, I drove the actual D8S3 RTL with synthetic counters that rolled over at 2³². The test followed the snapshots through the clock-domain handshake and two 48-word AXI reads with backpressure. Python verified the readback against the expected values.
 
-The board still runs D8S2. This simulation checks the measurement path. It gives no hardware result for the effect of an RX restart on CH1.
+The board was running D8S2 during this test. This simulation checks the measurement path. It gives no hardware result for the effect of an RX restart on CH1.
 
 ### Reproducing the experiment
 
@@ -362,7 +362,13 @@ All 371 paths flagged by TIMING-16 matched individual paths in the independent t
 
 The bitstream, LTX probes and SPI x4 MCS file passed both the packaging checks and an independent verification pass. The configuration payload extracted from the MCS matched the bitstream payload byte for byte.
 
-The D8S3 candidate and D8S2 recovery image were assembled locally from an existing 40 MiB D8S2 readback. Verification covered both images through the end of the last sector. No flash writes or reboots took place.
+The D8S3 candidate and D8S2 recovery image were assembled locally from an existing 40 MiB D8S2 readback. Verification covered both images through the end of the last sector.
+
+### Checking D8S2 before the upgrade
+
+Both host endpoints negotiated Gen3 x8. Both links were up and idle on three consecutive checks. The module initialization record matched the baseline from the same boot. VCCINT ranged from 0.847 to 0.850 V.
+
+A fresh backup of the first 40 MiB of FPGA configuration flash matched the archived D8S2 contents byte for byte. Separate reads of the first 4 KiB and the last sector in the update range also matched. D8S3 programming has started. Post-write verification is pending.
 
 The next test starts with a full power cycle and a D8S3 boot from flash. The two 60-second idle windows bracket the QSFP2 RX restart request. Each has its own counter baseline. A separate 300-second live readout will track CH1 symbol errors and corrected FEC codewords afterwards. On D8S2 the correction rate fell even without a reset, so a lower rate in the second window alone would tell us little.
 
@@ -370,7 +376,7 @@ The next test starts with a full power cycle and a D8S3 boot from flash. The two
 
 All five offline readback tests passed. They covered slow module initialization, loss of lock, counter changes across windows, unexpected modes or lane mappings, and sticky flags left over from earlier events.
 
-One request from the controller can still lead to more than one RX restart. The CMAC watchdog may retry after 750 ms. The decoder flags that possibility, but the controller only counts its own request. D8S3 has yet to run on the board or be written to flash.
+One request from the controller can still lead to more than one RX restart. The CMAC watchdog may retry after 750 ms. The decoder flags that possibility, but the controller only counts its own request.
 
 ## Next steps
 
