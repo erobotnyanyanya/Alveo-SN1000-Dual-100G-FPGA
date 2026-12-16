@@ -28,7 +28,7 @@ Host software still needs to check queue errors and writeback ownership before r
 
 D8S4 is in FPGA configuration flash. An [independent 40 MiB readback](../docs/development/README_EN.md#d8s4-flash) matched byte for byte. [After power-up](../docs/development/README_EN.md#d8s4-boot), D8S4 loaded automatically and both endpoints negotiated Gen3 x8. Neither port logged new errors during a 60-second idle check. The QSFP1 uncorrectable codeword count stayed at 3. Windows crashed once with stop code `0x50` before the driver change. The cause is unknown.
 
-Both endpoints passed the [BAR0 and BAR2 checks](../docs/development/README_EN.md#d8s4-umdf) with the read-only UMDF 0.8.5.0 diagnostic driver. Host memory DMA and packet transfers remain untested.
+Both endpoints passed the [BAR0 and BAR2 checks](../docs/development/README_EN.md#d8s4-umdf) with the read-only UMDF 0.8.5.0 diagnostic driver. [KMDF 0.9.4](../docs/development/README_EN.md#d8s4-kmdf) subsequently loaded on both endpoints. The CPU copied one 64-byte frame each way between their buffers. Payload checks and cleanup passed. FPGA DMA remained disabled and host throughput is untested.
 
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 

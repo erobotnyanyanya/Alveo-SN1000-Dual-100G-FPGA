@@ -542,7 +542,17 @@ These deltas cover only the two Windows snapshots, separate from the 60-second b
 
 Both rounds of BAR0 reads from UMDF 0.8.5.0 matched the defaults expected by KMDF 0.9.4. Reading 95 entries twice on each endpoint gave 380 matches. The previous driver was backed up and verified locally. The offline run passed 1,280 CPU tests and 74 negative deployment tests.
 
-UMDF 0.8.5.0 is still running on both endpoints. KMDF 0.9.4 has yet to load. After the maintenance reboot, the first hardware check will exercise WDF buffer allocation and release on each endpoint. Host memory DMA remains untested.
+<a id="d8s4-kmdf"></a>
+
+### D8S4 · KMDF on both endpoints and a CPU copy in each direction
+
+On the next D8S4 boot, both PCIe links negotiated Gen3 x8. Each optical receiver held lock on all 61 samples over 60 seconds at idle. Corrected and uncorrectable FEC codeword counts and per-lane symbol error counts stayed flat. Windows logged no new WHEA events.
+
+KMDF 0.9.4 loaded on both endpoints with Windows problem code 0. Each endpoint allocated 1,064,960 bytes of WDF common buffer space with 257 descriptor ring entries, 385 completion ring entries and 256 RX buffer rows. The driver performed 623 reads per endpoint against the 95-entry register baseline.
+
+The CPU copied one 64-byte frame from each endpoint’s TX buffer to the other’s RX buffer. Both payloads matched, and the driver released the resources in reverse allocation order. The hardware never received the buffer addresses. FPGA DMA stayed disabled and host throughput remains unmeasured.
+
+Next up are the EQDMA queue contexts and drain checks during queue shutdown.
 
 ## Next steps
 
