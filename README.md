@@ -1,6 +1,6 @@
-# Alveo SN1000 双口 100GbE FPGA 设计
+# Alveo SN1000 FPGA 网卡设计
 
-**[English README →](README_EN.md)** · Dual 100GbE · Dual PCIe&nbsp;x8
+## [English README →](README_EN.md) · Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8
 
 [编译](#编译-d8) · [板级排障与 VCCINT 踩坑](docs/bring-up/) · [GTY 眼图与 GTM 采样](docs/development/eye2/receivers.png) · [开发日志](docs/development/) · [顶层 RTL](d8/p9/src/open_nic_shell.sv) · [烤机计数](d8/results/endurance_verified.txt)
 
@@ -8,11 +8,11 @@
 
 驱动还没写好，先试试这张卡本身能跑多快。把卡插在独立底板上，一根 OM4 跳线直连两个口，收发和逐帧校验都放在 FPGA 里做，关掉主机 DMA。**两个口同时跑满 100G 超过一小时。每边发了 55 亿帧，合计 110 亿帧全部校验通过，FCS 错误、FEC 纠正和不可纠正码字都是零。**
 
-换回主机，Windows 认出了两个 PCIe 端点，两个光口却都没锁。差别出在开机这一步。烤机前光模块已经初始化过，重新上电后，两只模块的 `LPMode` 都是高电平。[板管排查记录](#同一份位流换回主机就没锁)
+**一个 x16 插槽，拆成两路独立的 PCIe Gen4 x8。** 每个 100G 口独占一套 QDMA 和八条 PCIe 通道。测试机在 BIOS 里开启 `x8+x8` 拆分后，两路实际都协商到 Gen3 x8。双 Gen4 x8 和主机侧 200G DMA 吞吐还没测。
 
 [![SN1000 双口 100G 架构图，主机双 Gen4 x8，当前实测双 Gen3 x8，板载 Arm 预留 x8](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
 
-图里右边两条主机链路各按 **Gen4 x8** 设计。测试机开了 `x8+x8` 拆分，实际协商到的是双 Gen3 x8。双 Gen4 x8 和主机侧 200G DMA 吞吐还没测。
+换回主机，Windows 认出了两个 PCIe 端点，两个光口却都没锁。差别出在开机这一步。烤机前光模块已经初始化过，重新上电后，两只模块的 `LPMode` 都是高电平。[板管排查记录](#同一份位流换回主机就没锁)
 
 > **上板先量 VCCINT。** 同一张卡上读到过 0.72 V 和 0.85 V。D8 只在 0.85 V 下做过时序分析和实测。电压没确认稳在 0.85 V 之前，先别加载 D8 位流或打流。[板级排障记录](docs/bring-up/)
 

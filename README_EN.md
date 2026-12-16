@@ -1,6 +1,6 @@
-# Dual 100GbE FPGA design for Alveo SN1000
+# Alveo SN1000 FPGA NIC design
 
-**[中文说明 →](README.md)** · 双口 100GbE · 双路 PCIe&nbsp;x8
+## [中文说明 →](README.md) · Dual&nbsp;100GbE + Dual&nbsp;PCIe&nbsp;Gen4&nbsp;x8
 
 [Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
@@ -8,16 +8,18 @@ Xilinx listed two 100G QSFP28 cages on the Alveo SN1000 in [DS989 v1.4 (2022)](h
 
 The first test needed no driver. On a standalone carrier, a single OM4 cable connected QSFP1 to QSFP2. With the modules already initialized and host DMA disabled, the custom FPGA design generated numbered frames at both ends and checked each frame at the other end. **Both ports sustained 100 Gb/s full duplex for over an hour.** All 5.5 billion frames in each direction passed. Neither receiver logged an FCS error or a corrected or uncorrectable FEC codeword.
 
-Back in the host, Windows found both PCIe endpoints but neither receiver locked. The modules had stayed powered through the bitstream change on the bench. After a fresh power-up, both `LPMode` pins were high.
+**One x16 slot, two independent Gen4 x8 endpoints.** Each port has its own QDMA engine and eight PCIe lanes. With the slot split x8+x8, both links negotiated Gen3 x8 on the test host. Dual Gen4 x8 and 200 Gb/s host DMA remain untested.
 
 [![SN1000 dual 100GbE, two Gen4 x8 host endpoints tested at Gen3 x8 and a reserved Arm x8 link](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
+
+Back in the host, Windows found both PCIe endpoints but neither receiver locked. The modules had stayed powered through the bitstream change on the bench. After a fresh power-up, both `LPMode` pins were high.
 
 ## Hardware status
 
 | Path | Tested on the card |
 |---|---|
 | QSFP28 | Both ports at line rate over a single OM4 cable, with the modules initialized before the run |
-| Host PCIe | [Windows enumerated two Gen3 x8 links](d8/results/host-links.txt) with x8+x8 bifurcation enabled. Dual Gen4 x8 and 200 Gb/s host DMA remain untested. |
+| Host PCIe | [Windows enumerated both endpoints at Gen3 x8](d8/results/host-links.txt) on separate root ports. |
 | Module startup | D8S3 booted from flash on restart and cleared LPMode on both modules. Neither receiver logged a correction during the five-minute idle check. AC removal was not confirmed. |
 | Onboard Arm | A separate x8 link is reserved for Arm. Work on that interface starts after dual-port bring-up and the Windows driver. |
 
