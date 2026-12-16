@@ -325,7 +325,11 @@ The board still runs D8S2. This simulation checks the measurement path. It gives
 
 The [D8S3 overlay and testbenches](../../d8s3/README_EN.md) include a synthetic UART peer. It answers the first ID query with an invalid ID, then returns a valid one on retry. This exercises the readiness gate without distributing board captures. The RX controller, AXI readback and UART tests all passed in XSim.
 
-Vivado hit an access violation while reading IP constraints after synthesis. After verifying the checkpoint hash, a fresh Vivado process linked the same netlist. Both host QDMAs and both CMACs survived synthesis. Only logical port 0 (QSFP2) has the RX snapshot block. The [public build](../../d8s3/README_EN.md#build-a-bitstream) now starts a new process for this step. Placement and routing results are still pending.
+Vivado hit an access violation while reading IP constraints after synthesis. After verifying the checkpoint hash, a fresh Vivado process linked the same netlist. Both host QDMAs and both CMACs survived synthesis. Only logical port 0 (QSFP2) has the RX snapshot block. The [public build](../../d8s3/README_EN.md#build-a-bitstream) now starts a new process for this step.
+
+### D8S3 placement
+
+The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. Routing is in progress. The public flow places the design from scratch and needs no reference checkpoint.
 
 ## Next steps
 

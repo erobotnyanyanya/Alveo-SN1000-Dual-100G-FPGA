@@ -2,9 +2,11 @@
 
 [中文](README.md) · [Build](#build-d8) · [Board bring-up](docs/bring-up/README_EN.md) · [Receiver plots](docs/development/eye2/receivers.png) · [Development log](docs/development/README_EN.md) · [Top-level RTL](d8/p9/src/open_nic_shell.sv) · [Test counters](d8/results/endurance_verified.txt)
 
-I wanted to use both 100G ports on an SN1000 under Windows. Xilinx listed two QSFP28 cages in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), but the only supported 100GbE configuration used Port 1.
+Xilinx listed two 100G QSFP28 cages on the Alveo SN1000 in [DS989 v1.4 (2022)](https://docs.amd.com/api/khub/documents/rllO00cN~P_4HGlYrQWB6w/content#page=2), but the only supported 100GbE configuration used Port 1. The goal here is to use both ports under Windows.
 
-With a custom bitstream on the `xcu26-vsva1365-2L-e`, **both ports sustained 100 Gb/s full duplex for over an hour**. The FPGA generated and checked all 11 billion frames. Host DMA was disabled for that run.
+The first test needed no driver. On a standalone carrier, a single OM4 cable connected QSFP1 to QSFP2. With the modules already initialized and host DMA disabled, the custom FPGA design generated numbered frames at both ends and checked each frame at the other end. **Both ports sustained 100 Gb/s full duplex for over an hour.** All 5.5 billion frames in each direction passed. Neither receiver logged an FCS error or a corrected or uncorrectable FEC codeword.
+
+Back in the host, Windows found both PCIe endpoints but neither receiver locked. The modules had stayed powered through the bitstream change on the bench. After a fresh power-up, both `LPMode` pins were high.
 
 [![SN1000 dual 100GbE, two Gen4 x8 host endpoints tested at Gen3 x8 and a reserved Arm x8 link](docs/pcie/sn1000-pcie.png)](docs/pcie/sn1000-pcie.svg)
 
@@ -21,7 +23,7 @@ With a custom bitstream on the `xcu26-vsva1365-2L-e`, **both ports sustained 100
 
 ## Datapath
 
-The ports use different transceivers. QSFP1 runs on four GTY lanes and QSFP2 on four GTM lanes, all at 25.78125 Gb/s NRZ. Each port has its own reset sequence, 322.265625 MHz CMAC and QDMA instance.
+On the `xcu26-vsva1365-2L-e`, QSFP1 connects to four GTY lanes and QSFP2 to four GTM lanes. Both run 25.78125 Gb/s NRZ per lane, but the two transceiver families have different calibration and reset sequences. Each port has its own clocks, reset logic, 322.265625 MHz CMAC and QDMA instance.
 
 The [stock host configurations](https://www.amd.com/en/products/accelerators/alveo/sn1000/a-sn1022-p4.html) give you about 126 Gb/s per direction with either Gen3 x16 or a single Gen4 x8 link. That's enough for one 100G port. To receive on both at once, D8 uses both PCIe blocks in the FPGA. At Gen4 x8 per endpoint, the two links provide a theoretical 252 Gb/s in each direction before transaction overhead. [PCIe topology and lane assignments](docs/pcie/README_EN.md)
 
@@ -48,19 +50,16 @@ The two transmitters ran concurrently at line rate for at least **3,604.983 seco
 
 ## Booting from flash
 
-Before the endurance test, I switched bitstreams without cycling power to the modules. They were already initialized by the time D8 started sending frames. The next test started with the host powered off.
+After a 30-second shutdown with AC still connected, both endpoints responded to BAR reads. The [D8S1 diagnostics](d8s1/#english) showed both modules present and out of reset, still in low-power mode.
 
-I shut the host down for 30 seconds with AC still connected. On power-up, both endpoints responded to BAR reads. Both modules were present and out of reset, but their LPMode pins were high. Neither receiver achieved PCS lock or FEC alignment over the next 30 seconds. [Boot diagnostics](d8s1/#english)
+[D8S2](d8s2/#english) reads each module ID, clears LPMode and checks the pins again. Both modules returned `0x05` on the first ID query and succeeded on the next try. Both GPIO readings changed from `0x9C` to `0x99`. What happened next depended on how the board came up.
 
-The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. Before the update, D8S1 negotiated Gen3 x8 on both links and VCCINT measured 0.847–0.850 V.
+* **FPGA reload with the host running.** Both receivers held lock through separate 60-second and 300-second idle captures. No FEC or symbol error counters advanced.
+* **Full power cycle.** Both receivers still held lock, but QSFP2 corrected codewords every second. All symbol errors were on RX CH1. The reverse direction stayed clean and neither port reported uncorrectable codewords.
 
-The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`.
+Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/#english)
 
-GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. Each receiver showed lock in 61/61 samples over 60 seconds and 301/301 samples in a separate 300-second capture on the same FPGA boot. Neither port recorded any new corrected or uncorrectable FEC codewords or lane symbol errors. No test frames were sent. [Idle link counters](d8s2/#english)
-
-After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **Optical link quality failed on repeat testing.** Four separate idle captures after the same cold boot showed corrected codeword fractions of 48.84%, 44.80%, 31.61% and 22.06% at QSFP2 without a receiver restart. These figures are not BER. Corrections continued in every sampling interval. Errors remained concentrated on QSFP2 RX CH1. There were no corrections in the reverse direction and no uncorrectable codewords in either direction. All 71 startup requests matched across the two boots. The cause of the CH1 errors remains open. [Counters and startup timing](d8s2/#english)
-
-[D8S3 build scripts, RTL and XSim tests](d8s3/README_EN.md) cover a single QSFP2 RX restart between two 60-second idle captures. Top-level synthesis passed. Post-route timing and board measurements are pending.
+The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single restart of all four QSFP2 RX lanes. [Placement is complete](docs/development/README_EN.md#d8s3) and routing is underway. The board still runs D8S2.
 
 ## Build D8
 
