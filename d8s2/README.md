@@ -5,7 +5,11 @@
 
 **D8S2 已从 Flash 加载。** SmartLynq 只触发了一次 FPGA 重载。随后连续读了三次，每次都是 `DONE=1`、`EOS=1`、`USERCODE=0x44385332`。VCCINT 为 0.847–0.850 V。主机没重启，系统日志未见异常。
 
-这次没做整机断电自启动，也没验证 Windows 重新枚举。两路 LPMode、PCS 和 FEC 状态还要单独查。
+这次没做整机断电自启动，也没验证 Windows 重新枚举。
+
+**实卡 GPR2 启动记录核验通过。** 两只 FTLC9559REPM 的 GPIO 都从 `0x9C` 变为 `0x99`。两口均为 `ModSelL=0`、`LPMode=0`，供电已使能，复位已释放。
+
+实卡发了 71 次请求，包含 4 次掩码写入。两口首次读模块 ID 时板管各返回一次 `0x05`，固件各重读一次成功，没有重复写入。60 秒光口统计还在采集。
 
 **写入和独立读回。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
 
@@ -32,7 +36,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–20 结果 |
+| 检查 | 阶段 2–21 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -45,7 +49,8 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 | 增量布局 | 保持原时钟目标，布局后 WNS 估计为 +0.014 ns |
 | 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
 | 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
-| 上电后模块状态、PCS、FEC 及流量 | 待实卡验证 |
+| FPGA 重载后的模块状态 | 两口 LPMode 均为低电平 |
+| PCS、FEC 及流量 | 等待光口统计，吞吐待测 |
 
 ### 引脚电平、链路锁定和实际收包分开看
 
@@ -75,13 +80,17 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 新增的 23 组报文级控制器仿真全部通过，覆盖上述处理、故障状态下拒绝操作、第二笼拒绝请求，以及暖启动时模块已处于正常功耗模式就跳过重复写入。测试与完整 UART 仿真使用同一份管理 RTL，在报文层注入故障。实卡遇到这些异常时的行为仍待验证。
 
-这版的状态机会主动写板管。上面的 70 笔交互用的是模拟回包，实卡上的初始化结果仍待确认。这里放的是改动过的源码，没有烧录镜像和操作脚本。首页的构建命令编出来的仍是 D8。
+这版的状态机会主动写板管。仿真里只有第一口需要重读，共 70 笔交互。实卡两口各重读一次，共 71 次请求。这里放的是改动过的源码，没有烧录镜像和操作脚本。首页的构建命令编出来的仍是 D8。
 
 ## English
 
-**Stage 20 · D8S2 loaded from flash.** SmartLynq triggered one FPGA reload. Three consecutive reads returned `DONE=1`, `EOS=1` and `USERCODE=0x44385332`. VCCINT measured 0.847–0.850 V. The host kept running and the system log showed no anomalies.
+**Stage 21 · GPR2 confirmed both LPMode pins low.** Both FTLC9559REPM modules went from `0x9C` to `0x99`. Both reported `ModSelL=0` and `LPMode=0`, with power enabled and reset released.
 
-This test did not cover a full power cycle or Windows PCIe re-enumeration. LPMode, PCS lock and FEC alignment still need to be checked on both ports.
+The sequencer issued 71 requests, including four masked writes. The controller returned `0x05` on the first module ID read on each port. Both reads succeeded on the next attempt. No write was repeated. Only one port needed a retry in the 70-exchange UART simulation.
+
+**FPGA reload.** SmartLynq triggered one FPGA reload. Three consecutive reads returned `DONE=1`, `EOS=1` and `USERCODE=0x44385332`. VCCINT measured 0.847–0.850 V. The host kept running and the system log showed no anomalies.
+
+This test did not cover a full power cycle or Windows PCIe re-enumeration. A 60-second capture of the optical counters is underway.
 
 **Flash verification.** Vivado completed Program/Verify in 11 minutes 35 seconds. The SHA-256 digest of the independent 40 MiB readback matched the expected value. All 4,810,684 bytes beyond the payload matched the pre-update contents.
 

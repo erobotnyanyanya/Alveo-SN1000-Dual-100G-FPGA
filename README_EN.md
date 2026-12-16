@@ -14,7 +14,7 @@ With a custom bitstream on the `xcu26-vsva1365-2L-e`, **both ports sustained 100
 |---|---|
 | QSFP28 | Both ports at line rate over a single OM4 cable, with the modules initialized before the run |
 | Host PCIe | [Windows enumerated two Gen3 x8 links](d8/results/host-links.txt) with x8+x8 bifurcation enabled. Dual Gen4 x8 and 200 Gb/s host DMA remain untested. |
-| Module startup | Both LPMode pins read high after a host shutdown. Neither receiver locked. The new startup sequence has passed simulation. |
+| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. PCS and FEC measurements are in progress. |
 | Onboard Arm | A separate x8 link is reserved for Arm. Work on that interface starts after dual-port bring-up and the Windows driver. |
 
 > **Check VCCINT before loading D8.** This build was timed and tested at 0.85 V. The same card has also come up at 0.72 V. After the yellow DS12 LED went out, I took ten readings. All ten were 0.721 V. [Bring-up notes](docs/bring-up/README_EN.md)
@@ -54,7 +54,9 @@ I shut the host down for 30 seconds with AC still connected. On power-up, both e
 
 The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. Before the update, D8S1 negotiated Gen3 x8 on both links and VCCINT measured 0.847–0.850 V.
 
-The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`. Cold boot, Windows re-enumeration and optical link status remain unverified.
+The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`. Cold boot and Windows re-enumeration remain unverified.
+
+GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. A 60-second capture of the optical counters is underway.
 
 ## Build D8
 

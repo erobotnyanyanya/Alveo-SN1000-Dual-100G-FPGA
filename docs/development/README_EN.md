@@ -193,7 +193,13 @@ The host boot time stayed the same throughout the update. Windows logged no new 
 
 I triggered a single reload from flash through SmartLynq, then read the configuration status three times. Each read showed `DONE=1`, `EOS=1` and the D8S2 USERCODE, `0x44385332`. VCCINT measured 0.847–0.850 V. The host stayed up and the system log showed no anomalies.
 
-A cold boot and Windows re-enumeration still need separate tests. On the optical side, the next checks are LPMode, RX PCS lock and FEC alignment on both ports.
+A cold boot and Windows re-enumeration still need separate tests.
+
+## 16 December · One more read on hardware than in simulation
+
+GPR2 logged 71 requests on the card versus 70 in the UART simulation. The difference was a second module ID retry. In simulation only the first port needed one. On hardware the controller returned `0x05` on the first ID read on each port. Both reads succeeded on retry. All four masked writes ran exactly once.
+
+GPIO readback changed from `0x9C` to `0x99` on both FTLC9559REPM modules. Both had power enabled, reset released, `ModSelL=0` and `LPMode=0`. A 60-second capture is underway to check PCS lock and FEC alignment.
 
 ## Next steps
 
