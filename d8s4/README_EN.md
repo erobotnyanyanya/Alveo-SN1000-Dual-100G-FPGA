@@ -1,6 +1,6 @@
-# D8S4 · Draining two independent C2H queues
+# D8S4 / P13 · Draining Two Independent C2H Queues
 
-[中文](README.md) · [Development notes](../docs/development/README_EN.md) · [D8S3](../d8s3/README_EN.md)
+**[中文说明 →](README.md)** · [Project home](../README_EN.md) · [D8 baseline](../d8/README_EN.md) · [D8S3](../d8s3/README_EN.md) · [Board bring-up](../docs/bring-up/README_EN.md) · [Development notes](../docs/development/README_EN.md)
 
 On the last beat of a C2H packet, the data channel can have `TVALID`, `TREADY` and `TLAST` high while the completion channel still has `TREADY` low. The two streams have independent flow control. A driver that tears down the receive queue as soon as the data channel goes idle could leave the last completion stranded.
 
@@ -24,47 +24,53 @@ Backpressure can delay a transfer. A single watchdog spans all four busy states,
 
 Host software still needs to check queue errors and writeback ownership before reclaiming the queue.
 
-[Reopening the routed lab build](../docs/development/README_EN.md#d8s4-route) confirmed +0.019 ns setup slack and just +0.001 ns hold slack across the design. The 18 existing critical CDC destinations remain. The QDMA paths passed review and the offline D8S4 build is complete. The upgrade began after a [60-second idle check on D8S3](../docs/development/README_EN.md#d8s4-preflight).
+## Hardware Status and Experimental Driver Progression
 
-D8S4 is in FPGA configuration flash. An [independent 40 MiB readback](../docs/development/README_EN.md#d8s4-flash) matched byte for byte. [After power-up](../docs/development/README_EN.md#d8s4-boot), D8S4 loaded automatically and both endpoints negotiated Gen3 x8. Neither port logged new errors during a 60-second idle check. The QSFP1 uncorrectable codeword count stayed at 3. Windows crashed once with stop code `0x50` before the driver change. The cause is unknown.
+> **Before testing on a card, [check `VCCINT`](../docs/bring-up/README_EN.md) for a stable `0.85 V` supply.** `D8S4` (source snapshot `P13`, `USERID` `0x44385334`) was timed and tested exclusively at the `0.85 V` operating point.
 
-Both endpoints passed the [BAR0 and BAR2 checks](../docs/development/README_EN.md#d8s4-umdf) with the read-only UMDF 0.8.5.0 diagnostic driver. [KMDF 0.9.4](../docs/development/README_EN.md#d8s4-kmdf) subsequently loaded on both endpoints. The CPU copied one 64-byte frame each way between their buffers. Payload checks and cleanup passed. FPGA DMA remained disabled for that test.
+### 1. Timing Sign-Off, Flash Programming, and Idle Boot Checks
 
-With KMDF 0.9.5, [hardware DMA transferred one 64-byte frame each way](../docs/development/README_EN.md#d8s4-first-dma). Both frames matched. PORT0 failed the pre-ACK comparison of completion context word W4. The actual value was not logged. Testing stopped with both mappings retained and ACK, marker drain and cleanup incomplete. Host throughput remains untested.
+The offline `D8S4` lab build is complete: [reopening the routed checkpoint](../docs/development/README_EN.md#d8s4-route) confirmed design-wide setup slack (`WNS`) of **`+0.019 ns`** and hold slack (`WHS`) of **`+0.001 ns`**, all `371` QDMA paths passed pin-to-pin review, and the `18` pre-existing Critical CDC destinations remain open for manual review.
 
-[Two idle checks after restart](../docs/development/README_EN.md#d8s4-idle-recheck) showed no new errors. QSFP1 remains under review because the initial sample showed a prior loss of lock, 4,009 corrected codewords and 15 uncorrectable codewords. The host datapaths were disabled and DMA was not retried.
+Following a [60-second pre-upgrade idle check on `D8S3`](../docs/development/README_EN.md#d8s4-preflight), `D8S4` was programmed into FPGA configuration flash and verified byte for byte through an [independent `40 MiB` flash readback](../docs/development/README_EN.md#d8s4-flash). [On power-up after a host shutdown](../docs/development/README_EN.md#d8s4-boot), `D8S4` booted automatically from flash and both endpoints negotiated **Gen3 x8** (against a Gen4 x8 design target). Neither optical port logged new errors during a 60-second post-boot idle window, while `QSFP1`'s cumulative uncorrectable codeword counter read `3` at both ends of the window; prior to swapping drivers, Windows hit one unexplained stop `0x50` bugcheck. Across [two subsequent 60-second idle checks after a restart](../docs/development/README_EN.md#d8s4-idle-recheck), no new errors accumulated, though `QSFP1` remains flagged for review because its initial sample showed an earlier loss of lock, `4,009` corrected codewords, and `15` uncorrectable codewords with host datapaths disabled.
 
-With [KMDF 0.9.6.0](../docs/development/README_EN.md#d8s4-cq-ack), both 64-byte frames matched and both endpoints passed CQ ACK and STOP marker checks. PORT0 C2H status remained at `0x300`. Queue drain is unconfirmed and both mappings remain in place. Sustained throughput has yet to be measured.
+### 2. Staged Host Register and Experimental KMDF Bring-Up
 
-[KMDF 0.9.6.1](../docs/development/README_EN.md#d8s4-rx-w1) passed one 64-byte DMA frame each way, including both CQ ACK and STOP marker checks. TX status and credit counts cleared on both endpoints. PORT0 RX W1 still read `0x300`, and PORT1 did not reach the final check. Both mappings remain in place. Queue drain and sustained throughput are unverified.
+Both endpoints first passed read-only [`BAR0` and `BAR2` verification](../docs/development/README_EN.md#d8s4-umdf) under diagnostic driver `UMDF 0.8.5.0`, followed by step-by-step bring-up with experimental Windows KMDF builds (the drivers are unpublished work-in-progress and do not yet operate as a general-purpose NIC):
 
-The [KMDF 0.9.6.2 offline test](../docs/development/README_EN.md#d8s4-255-model) covers 255 frames per direction and adds an RX status sample before the first frame.
+| Driver milestone | Test scope | Observed hardware / model boundary |
+|---|---|---|
+| [`KMDF 0.9.4`](../docs/development/README_EN.md#d8s4-kmdf) | Dual-endpoint load & WDF buffers | Allocated common buffers on both endpoints, copied one 64 B frame each way **on the CPU**, verified payloads, and released resources in reverse order; **FPGA DMA stayed disabled**. |
+| [`KMDF 0.9.5`](../docs/development/README_EN.md#d8s4-first-dma) | First live hardware DMA frame pair | Hardware DMA transferred one 64 B frame in each direction with byte-exact payloads, but `PORT0` failed a **pre-ACK** check on completion context word `W4` (actual value unlogged); halted with mappings retained and ACK, marker drain, and cleanup incomplete. |
+| [`KMDF 0.9.6.0`](../docs/development/README_EN.md#d8s4-cq-ack) / [`0.9.6.1`](../docs/development/README_EN.md#d8s4-rx-w1) | Single-frame CQ ACK & `STOP` markers | Verified one 64 B DMA frame each way, and **both endpoints passed CQ ACK and `STOP` marker checks**. Under `0.9.6.1`, TX status and credit counters cleared to zero on both endpoints, but invalidating hardware/credit contexts on `PORT0` still left `RX W1` (C2H status) at `0x300`, stopping ahead of `PORT1`'s final check with mappings held. |
+| [`KMDF 0.9.6.2` offline](../docs/development/README_EN.md#d8s4-255-model) | 255-frame behavioral model | Fixed batches at `255` × 64 B frames per direction and added a pre-traffic RX status baseline sample before frame 1. |
+| [`KMDF 0.9.6.2` hardware](../docs/development/README_EN.md#d8s4-255-hardware) | Single 255-frame batch per direction | Across both Gen3 x8 endpoints, hardware DMA transferred one batch of **`255 × 64 B` frames each way (`510` frames total)**; all `510` payloads and `510` completions matched with zero new FEC errors, **both CQ ACK counts reached `255`, and both `STOP` markers passed**. Hardware RX descriptor fetch index reached `255` and credits dropped to `0`, yet **`RX W1` on the first endpoint still read `0x300`** after `STOP`, halting before the second endpoint's final check with mappings retained and auto-retry disabled. |
 
-In the [KMDF 0.9.6.2 hardware test](../docs/development/README_EN.md#d8s4-255-hardware), both Gen3 x8 endpoints sent one batch of 255 frames each. All 510 frames (64 bytes each) and their completions matched. Both CQ ACK counts reached 255 and both STOP markers passed. RX W1 still read `0x300` on the first endpoint. Queue drain remains unconfirmed and sustained throughput is untested.
+### RX status after STOP
 
 The [KMDF 0.9.6.3 offline regression](../docs/development/README_EN.md#d8s4-staged-go) passed. A single `GO` now has four checkpoints at 1, 32, 128 and 255 cumulative frames per endpoint.
 
 [KMDF 0.9.6.3](../docs/development/README_EN.md#d8s4-staged-board) ran one staged transfer over two Gen3 x8 links, 255 frames per direction. All 510 payloads and completions matched. Both ACK and STOP marker checks passed. RX W1 changed from `0x200` to `0x300` on the first frame and stayed at `0x300` at the final check. Queue drain, ring wraparound and sustained throughput remain unverified.
 
-The [KMDF 0.9.6.4 candidate](../docs/development/README_EN.md#d8s4-rx-writeback) passed offline tests with revised RX writeback and final-entry checks.
+[0.9.6.4](../docs/development/README_EN.md#d8s4-writeback-board) revised RX writeback and last-entry checks. All 510 frames matched. Both endpoints passed CQ ACK and STOP with no new FEC errors. Both still reported RX W1 `0x300`.
 
 [KMDF 0.9.6.5](../docs/development/README_EN.md#d8s4-prefetch-board) verified 255 frames of 64 bytes in each direction over two Gen3 x8 links. Both endpoints passed CQ ACK and STOP. Disabling low-latency prefetch aligned the fetch counts, but RX W1 still read `0x300`. DMA buffers on both endpoints remain allocated pending drain verification. Sustained throughput is untested.
 
-0.9.6.6 has passed offline model tests only.
+In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 / 255 / 255`. The 0.9.6.6 model tracks RX state through the PG302 invalidation sequence, with an optional extra second of read-only observation. [0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-model) adds same-boot recovery checks and simulated queue recreation for up to 16 batches. Both versions have only run offline.
 
-Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
+Safe RX queue drain and buffer teardown on hardware remain **unconfirmed**; repeated DMA batches, ring wraparound, dual Gen4 x8 negotiation, and sustained host throughput have not been tested.
 
 ## Build
 
-Run from the repository root with Python 3.10+ and Vivado on PATH. The reference setup uses Vivado 2026.2 with XCU26 support and licenses for bitstream generation with QDMA 5.1 and CMAC UltraScale+ 3.1. Use a short ASCII output path without spaces.
+Run all commands from the **repository root** with Python 3.10+ and Vivado on `PATH` (or pass `--vivado`). The reference setup uses Vivado 2026.2 with `xcu26-vsva1365-2L-e` device support and bitstream generation licenses for `QDMA 5.1` and `CMAC UltraScale+ 3.1`. Supply a short, space-free ASCII output directory:
 
 ~~~sh
 python -B d8s4/build.py out
 ~~~
 
-The [build script](build.py) combines the D8 base, four D8S3 files (top level, management and CMAC integration) and the [five P13 replacements](overlay.json). It fetches [two pinned upstream inputs](../NOTICE.md) unless you supply an existing source tree with `--upstream out/p9`. Placement starts from scratch. The build writes `n6_44385334_lab.bit` and its matching `.ltx` to `out/p13/r4/` without connecting to a device.
+The [build script](build.py) assembles the [`D8` (`P9`)](../d8/p9/) base, inherits four [`D8S3`](../d8s3/README_EN.md) files (top-level `open_nic_shell.sv`, `d8_management.sv`, and the two CMAC files), and applies the [five `P13` replacements](overlay.json). On first run it downloads [two pinned upstream files](../NOTICE.md) unless you point `--upstream out/p9` at an existing `D8` tree or pinned OpenNIC Shell checkout. Placement and routing run from scratch without any reference DCP, writing `n6_44385334_lab.bit` and `n6_44385334_lab.ltx` under `out/p13/r4/` without connecting to hardware.
 
-To run the simulations before implementation, use this sequence instead, starting in a fresh output directory.
+To run the XSim testbenches right after synthesis before continuing to place-and-route, start in a fresh output directory and use this four-step sequence:
 
 ~~~sh
 python -B d8s4/build.py out --until synth
@@ -73,23 +79,23 @@ python -B d8s4/build.py out --start route --until check
 python -B d8s4/build.py out --start bit
 ~~~
 
-[Implementation](flow/link.tcl) opens a fresh process for netlist linking, checks the two marker instances, then runs optimization, placement and routing. Compare the estimate in `placed.rpt` with `timing.rpt` after routing. Inspect `route_status.rpt`, `cdc_details.rpt` and `methodology_recheck.tsv` alongside it. The [export checks](validate.py) include a QDMA timing review on the reopened checkpoint. Existing CDC and TIMING-7 findings still need manual review.
+[build.py](build.py) starts a fresh Vivado process for [link_design](flow/link.tcl) and checks for two independent `d8_marker` instances before optimization. Use `placed.rpt` for estimates and `timing.rpt` for post-route slack. Review `route_status.rpt`, `cdc_details.rpt` and `methodology_recheck.tsv` alongside them. After [report validation](validate.py), the build reopens `routed.dcp` in Vivado to check the QDMA `TIMING-16` paths. Review the 18 existing Critical CDC destinations and three `TIMING-7` clock pairs on each build.
 
 ## Simulation
 
-These checks run with Python alone. They verify the local source hashes, exercise the frame checker with synthetic captures and test build sequencing and failure handling with mocked tool calls.
+Run source-hash verification, synthetic Python frame/completion vector checks, and mocked build-driver unit tests with Python alone (no Vivado required):
 
 ~~~sh
 python -B d8s4/sim/run.py check
 python -B d8s4/test_build.py
 ~~~
 
-Pass an individual case to the [XSim runner](sim/run.py) in place of `all`. It looks for locally generated IP products under `out/p13`. Use `--build DIR` to change the parent of `p13` and `--work DIR` to select a fresh directory for repeat runs. Each case writes its own `result.log`.
+Run `python -B d8s4/sim/run.py fsm` with XSim to exercise the controller without building the IP. Only `ports` and `wire` need the IP products from `synth`. [sim/run.py](sim/run.py) looks under `out/p13` by default. Pass `--build DIR` to select another parent of `p13`. Each suite writes `result.log` under `out/s4_sim/<suite>/`. For repeat runs, choose a fresh directory with `--work DIR`.
 
-| Case | Coverage |
+| Case | Testbench & coverage |
 |---|---|
-| [fsm](sim/fsm.sv) | Extracts the controller from the production RTL. A four-bit watchdog shortens the four timeout tests. Also covers immediate, delayed and duplicate responses and packet ID wraparound. No prior synthesis required. |
-| [ports](sim/tb.sv) | Loops each endpoint back to itself. Stalls ordinary completions, marker data and marker completions independently, checks STOP ordering and injects bad replies. |
-| [wire](sim/wire.sv) | Cross-connects the two packet adapters at the CMAC interfaces with independent clocks. Each port sends 255 frames of 64 bytes followed by marker ID 256. The two replies arrive at different times. |
+| [`fsm`](sim/fsm.sv) | Extracts `d8_marker` directly from [`d8_c2h.sv`](src/utility/d8_c2h.sv) with a shortened 4-bit (16-cycle) watchdog, covering same-cycle and delayed `QSTS` replies, unrelated opcodes, premature/duplicate replies, 16-bit packet-ID wraparound, and timeouts across all four busy phases. **Requires no prior synthesis.** |
+| [`ports`](sim/tb.sv) | Loops each endpoint back to itself at the CMAC interface. Independently stalls ordinary completions, marker payload beats, and marker completions, verifies `STOP` ordering, and injects mismatched `qid`, `port_id`, `token`, status bits, and late valid replies after a fault. |
+| [`wire`](sim/wire.sv) | Cross-connects both packet-adapter and endpoint RTL instances across an asynchronous single-beat link model at the CMAC boundary. Each port sends `255` × 64-byte frames followed by marker `ID 256` while the two `QSTS` replies return at deliberately staggered times. |
 
-The public test uses Python to generate frames and check peer payloads and raw completions before QDMA inserts the color bit. It runs independently of the Windows C codec and driver used in the lab. QDMA, QSTS and the optical link are modeled. These tests do not measure PCIe DMA or optical throughput.
+Keep the public Python flow distinct from the lab co-simulation: the public [`sim/run.py`](sim/run.py) harness uses Python to generate test frames and verify peer 512-bit payloads and raw completions (prior to QDMA color-bit insertion), whereas the Windows C codec and experimental drivers used during lab co-simulation are not packaged here. Because QDMA hard IP, `QSTS`, and the optical link are modeled in XSim, these simulations verify flow-control and drain handshakes rather than physical PCIe host-memory DMA or optical throughput. Files in `d8s4/` retain their upstream and project [`Apache-2.0`](../LICENSES/Apache-2.0.txt) / [`CERN-OHL-S-2.0`](../LICENSES/CERN-OHL-S-2.0.txt) licenses; see [`../NOTICE.md`](../NOTICE.md) for attribution.

@@ -582,6 +582,14 @@ D8S4 ran over two Gen3 x8 links. Each direction carried 255 frames of 64 bytes. 
 
 The next build follows the PG302 invalidation order and records RX state at each iteration. A conditional read-only check adds one second of observation. The offline build and model tests passed. Hardware testing, safe driver replacement without a reboot and sustained throughput measurements are still pending.
 
+<a id="d8s4-recovery-model"></a>
+
+### KMDF 0.9.6.7 · Rechecking a held queue without rebooting
+
+The candidate passed an offline build, static analysis and simulated two-endpoint replay. It rechecks held queues during the same boot, exercises queue recreation on both endpoints for up to 16 batches and checks normal unload after sealing the queues. The model covered 60 recovery attempts and 4,104 injected access failures.
+
+The candidate is unsigned and has not been deployed. The previous hardware run verified 255 frames each way but still returned RX W1 `0x300`. Safe drain on the card remains unconfirmed.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
