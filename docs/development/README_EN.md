@@ -627,6 +627,17 @@ During shutdown the driver now acknowledges late completions without replenishin
 
 The CPU model ran 131,584 frames per endpoint and passed 88 fault cases involving delayed state changes and eight cancellation interleavings. The integrated NDIS and ring replay ran 65,553 frames per endpoint in each of two scenarios, one with normal shutdown and one with RX W1 stuck at `0x300` on both endpoints. AddressSanitizer reported no errors in either replay. Hardware queue drain, network connectivity and sustained throughput remain unverified.
 
+<a id="d9-switch"></a>
+## D9 · A 512-bit AXI-Stream frame switch
+
+By default, each optical port still connects directly to its own x8 host endpoint. Optical loopback, cross-port forwarding and the Arm datapath require explicit enablement. The Arm path uses static steering by source and destination MAC address and round-robin receive arbitration at frame boundaries. It does not implement LACP.
+
+The switch RTL passed a 13,360-frame simulation. Running the two MACs on asynchronous clocks exposed a bubble inside a 65-byte frame. On a 512-bit bus, the first beat carries 64 bytes and the second carries just one. The fix removed the idle cycle between them.
+
+A separate four-clock simulation split 1,024 frames evenly across the two paths and reclaimed all 1,024 frames and 1,024 completions. This exercised the FPGA logic with a simulated Arm peer. Arm boot and link training remain untested.
+
+D9 is in synthesis. Routing, timing and hardware throughput have yet to be measured. The D8S4 hardware run still ends with RX W1 at `0x300`.
+
 ## Next steps
 
-Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
+Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm software development has yet to start and will follow the dual-port and driver work.

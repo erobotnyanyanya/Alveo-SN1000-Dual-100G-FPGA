@@ -88,6 +88,8 @@ FPGA 和板载 Arm 之间还单独留了一条板内 PCIe x8，不占主机插�
 
 [KMDF 0.9.6.9 和 NDIS 收发环回放](docs/development/#d8s4-clear-model)目前只做了离线验证，实卡进度仍以 0.9.6.8 为准。
 
+[D9 帧交换原型](docs/development/#d9-switch)默认保留双路主机直通。Arm 数据通路已跑过离线仿真，D9 正在综合。
+
 一小时双口长测跑的是原工程编出的 R4 位流。用全新克隆的公开版 D8 源码建过 Vivado 工程，双端点仿真也跑通了。从综合、布局布线到生成 bit，还没用公开版从头跑一遍。
 
 参考环境为 Windows 11、Vivado 2026.2、Python 3.10+ 和 Git。安装支持 `xcu26-vsva1365-2L-e` 的器件包，并确保 Vivado 可生成 QDMA 5.1、CMAC UltraScale+ 3.1 等所需 IP。只做编译和仿真无需接卡。请在已加载 Vivado 工具环境、能够运行 `python` 和 `vivado.bat` 的 PowerShell 中执行。
