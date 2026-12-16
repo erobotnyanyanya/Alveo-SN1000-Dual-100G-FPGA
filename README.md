@@ -82,6 +82,8 @@ QSFP1 接 4 路 GTY，QSFP2 接 4 路 GTM。[Taxi](https://github.com/fpganinja/
 
 要跑 QSFP2 接收端重启实验，直接用 [D8S3 构建脚本](d8s3/#编译-d8s3)。
 
+[D8S4 队列排空实验](d8s4/) · 双端点 RTL、XSim 仿真和 bit 构建脚本。主机 DMA 还没上卡验证。
+
 一小时烤机用的是原工程。重新克隆公开仓库后，Vivado 工程能建起来，双端点仿真也跑通了，完整的综合、布局布线和 bit 生成还没从头跑一遍。
 
 参考环境为 Windows 11、Vivado 2026.2、Python 3.10 或更新版本和 Git。安装支持 xcu26-vsva1365-2L-e 的器件包，并确保 Vivado 可生成 QDMA 5.1、CMAC UltraScale+ 3.1 等所需 IP。只做编译和仿真无需接卡。请在已加载 Vivado 工具环境、能够运行 python 和 vivado.bat 的 PowerShell 中执行。

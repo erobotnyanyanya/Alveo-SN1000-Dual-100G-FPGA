@@ -8,3 +8,5 @@ hardware/adk2-2l/Gerber/* -text
 /d8s2/script/*.tcl -text
 /d8s3/src/** -text
 /d8s3/script/*.tcl -text
+/d8s4/src/** -text
+/d8s4/script/*.tcl -text

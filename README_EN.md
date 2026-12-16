@@ -73,6 +73,8 @@ After the host restarted, D8S3 loaded from flash and both PCIe links came up at 
 
 For the QSFP2 RX restart experiment, use the [D8S3 build](d8s3/README_EN.md#build-a-bitstream) instead.
 
+[D8S4 queue drain tests](d8s4/README_EN.md) include the RTL for both endpoints, XSim testbenches and a bitstream build. Host DMA still needs testing on hardware.
+
 I used Windows 11, Vivado 2026.2, Python 3.10+ and Git. Install device support for `xcu26-vsva1365-2L-e`, including QDMA 5.1 and CMAC UltraScale+ 3.1. Run the commands below in PowerShell with Vivado and Python on `PATH`. No card is required.
 
 ~~~powershell
