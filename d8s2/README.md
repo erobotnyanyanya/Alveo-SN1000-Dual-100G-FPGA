@@ -9,7 +9,18 @@
 
 **实卡 GPR2 启动记录核验通过。** 两只 FTLC9559REPM 的 GPIO 都从 `0x9C` 变为 `0x99`。两口均为 `ModSelL=0`、`LPMode=0`，供电已使能，复位已释放。
 
-实卡发了 71 次请求，包含 4 次掩码写入。两口首次读模块 ID 时板管各返回一次 `0x05`，固件各重读一次成功，没有重复写入。60 秒光口统计还在采集。
+实卡发了 71 次请求，包含 4 次掩码写入。两口首次读模块 ID 时板管各返回一次 `0x05`，固件各重读一次成功，没有重复写入。
+
+### FPGA 重载后，双口空闲链路检查通过
+
+| 光口 | 60 秒内锁定采样 | FEC 码字增量 | 纠正 / 不可纠正增量 | 四路符号错误增量 |
+|---|---:|---:|---:|---:|
+| QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 各 0 |
+| QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 各 0 |
+
+PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机没有新增 WHEA 事件。主机没重启，整机冷启动、Windows 重新枚举和两路协商速率、宽度还要另测。
+
+这 60 秒没发测试帧，只看空闲链路。之前的[一小时满载记录](../d8/results/endurance_verified.txt)来自 D8，D8S2 的吞吐还没测。
 
 **写入和独立读回。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
 
@@ -29,14 +40,14 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 三组 QDMA 路径按原始起止引脚和对应时钟逐条复查，121 + 138 + 112 = 371 条全部通过。这批路径的最小建立余量为 +0.191 ns。两路主机端点仍按 Gen4 x8 配置，实际协商速率待测。
 
-[D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。接下来要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
+[D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。
 
 和本地 P9 工程对照过，232 个输入里 230 个没动，改的两个文件都在下面。公开版 D8 精简过，构建清单里有 100 项。
 
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–21 结果 |
+| 检查 | 阶段 2–22 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -50,11 +61,11 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 | 实现检查 | 设计链接、物理映射检查通过，板管新诊断窗口的时钟为 50 MHz |
 | 顶层综合 | 16 份 IP 缓存命中，综合后双 QDMA、双 CMAC 均保留。自动初始化模块估算占 734 LUT、525 FF。[三条约束警告](../docs/development/)待复查 |
 | FPGA 重载后的模块状态 | 两口 LPMode 均为低电平 |
-| PCS、FEC 及流量 | 等待光口统计，吞吐待测 |
+| PCS、FEC 及流量 | 双口空闲检查通过，吞吐待测 |
 
 ### 引脚电平、链路锁定和实际收包分开看
 
-离线回放验证了工具对报文和计数器的解析。上板时，两个端口都要分别记录以下三项。
+离线回放验证了工具对报文和计数器的解析。每个端口分三项看。
 
 | 观测项 | 能确认什么 |
 |---|---|
@@ -84,13 +95,22 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 21 · GPR2 confirmed both LPMode pins low.** Both FTLC9559REPM modules went from `0x9C` to `0x99`. Both reported `ModSelL=0` and `LPMode=0`, with power enabled and reset released.
+**Stage 22 · Both ports passed the 60-second idle link check after the FPGA reload.**
+
+| Port | Locked samples in 60 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
+|---|---:|---:|---:|---:|
+| QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
+| QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
+
+Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running. Cold boot, Windows re-enumeration and negotiated link speeds and widths still need separate checks.
+
+No test frames were sent. The [one-hour line-rate run](../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
+
+**GPR2 readback.** Both FTLC9559REPM modules went from `0x9C` to `0x99`. Both reported `ModSelL=0` and `LPMode=0`, with power enabled and reset released.
 
 The sequencer issued 71 requests, including four masked writes. The controller returned `0x05` on the first module ID read on each port. Both reads succeeded on the next attempt. No write was repeated. Only one port needed a retry in the 70-exchange UART simulation.
 
 **FPGA reload.** SmartLynq triggered one FPGA reload. Three consecutive reads returned `DONE=1`, `EOS=1` and `USERCODE=0x44385332`. VCCINT measured 0.847–0.850 V. The host kept running and the system log showed no anomalies.
-
-This test did not cover a full power cycle or Windows PCIe re-enumeration. A 60-second capture of the optical counters is underway.
 
 **Flash verification.** Vivado completed Program/Verify in 11 minutes 35 seconds. The SHA-256 digest of the independent 40 MiB readback matched the expected value. All 4,810,684 bytes beyond the payload matched the pre-update contents.
 
@@ -114,15 +134,15 @@ At the original clock targets, Vivado estimated +0.014 ns WNS after placement. T
 
 Design linking, physical mapping checks and `opt_design` completed before placement. The new controller diagnostic interface runs at 50 MHz. Vivado used the routed D8S1 checkpoint as the incremental reference.
 
-On the last D8S1 boot, both modules were present and out of reset, but both LPMode pins were high. D8S2 adds a startup sequence to check the modules and drive LPMode low. The hardware test will track PCS lock and FEC alignment across that transition.
+On the last D8S1 boot, both modules were present and out of reset, but both LPMode pins were high. D8S2 adds a startup sequence to check the modules and drive LPMode low.
 
 Of the 232 inputs in the full local P9 manifest, 230 remain unchanged. The smaller public D8 manifest covers 100 inputs. This snapshot publishes the two changes. The [management RTL](src/d8_management.sv) adds an active 50 MHz startup sequencer, fixed requests and read-only GPR2 status. The intended sequence checks module identity, temperature, voltage and power controls before releasing and reading back the low-power requests. The [configuration Tcl](script/n6_config.tcl) sets the design USERCODE to 0x44385332. The two host x8 endpoints and CMAC datapaths are unchanged.
 
-The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot. Link recovery still needs a hardware test.
+The dual-endpoint optical interlock simulation passed. Five offline request-table test groups covered framing and bounds, 115 historical captures across both cages (60 + 55), seven D8S1 replies, rejection of unsafe status and simulated replies. A 70-exchange UART simulation passed with the same RTL digest as this snapshot.
 
 ### Reading the link diagnostics
 
-The read-only monitor passed seven offline protocol replay cases. Checks covered word order in both directions and 32-bit counter wraparound. Hardware tests will record three observations separately for each port.
+The read-only monitor passed seven offline protocol replay cases. Checks covered word order in both directions and 32-bit counter wraparound. Three separate observations matter for each port.
 
 | Observation | What it establishes |
 |---|---|

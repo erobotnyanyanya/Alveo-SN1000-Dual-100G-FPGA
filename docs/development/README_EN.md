@@ -199,7 +199,20 @@ A cold boot and Windows re-enumeration still need separate tests.
 
 GPR2 logged 71 requests on the card versus 70 in the UART simulation. The difference was a second module ID retry. In simulation only the first port needed one. On hardware the controller returned `0x05` on the first ID read on each port. Both reads succeeded on retry. All four masked writes ran exactly once.
 
-GPIO readback changed from `0x9C` to `0x99` on both FTLC9559REPM modules. Both had power enabled, reset released, `ModSelL=0` and `LPMode=0`. A 60-second capture is underway to check PCS lock and FEC alignment.
+GPIO readback changed from `0x9C` to `0x99` on both FTLC9559REPM modules. Both had power enabled, reset released, `ModSelL=0` and `LPMode=0`.
+
+## 16 December · Both receivers locked after the FPGA reload
+
+On the earlier boot, both MAC clocks were running but neither receiver counted a single FEC codeword in 30 seconds. With D8S2 loaded, each receiver counted over a billion codewords in a minute at idle.
+
+| Port | Locked samples in 60 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
+|---|---:|---:|---:|---:|
+| QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
+| QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
+
+Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running. Cold boot, Windows re-enumeration and negotiated link speeds and widths still need separate checks.
+
+No test frames were sent. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
 
 ## Next steps
 

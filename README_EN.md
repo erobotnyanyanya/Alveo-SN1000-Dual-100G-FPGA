@@ -14,7 +14,7 @@ With a custom bitstream on the `xcu26-vsva1365-2L-e`, **both ports sustained 100
 |---|---|
 | QSFP28 | Both ports at line rate over a single OM4 cable, with the modules initialized before the run |
 | Host PCIe | [Windows enumerated two Gen3 x8 links](d8/results/host-links.txt) with x8+x8 bifurcation enabled. Dual Gen4 x8 and 200 Gb/s host DMA remain untested. |
-| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. PCS and FEC measurements are in progress. |
+| Module startup | D8S2 deasserted LPMode on both modules after an FPGA reload. Both ports stayed locked for all 61 samples per port over 60 seconds at idle. |
 | Onboard Arm | A separate x8 link is reserved for Arm. Work on that interface starts after dual-port bring-up and the Windows driver. |
 
 > **Check VCCINT before loading D8.** This build was timed and tested at 0.85 V. The same card has also come up at 0.72 V. After the yellow DS12 LED went out, I took ten readings. All ten were 0.721 V. [Bring-up notes](docs/bring-up/README_EN.md)
@@ -56,7 +56,7 @@ The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and read
 
 The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado programmed and verified D8S2 in flash. An independent 40 MiB readback matched the expected SHA-256 digest. A single SmartLynq-triggered reload from flash brought up D8S2 while the host stayed running. Three consecutive reads returned `0x44385332`. Cold boot and Windows re-enumeration remain unverified.
 
-GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. A 60-second capture of the optical counters is underway.
+GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. Both receivers showed lock in all 61 samples over 60 seconds. Neither port recorded any new corrected or uncorrectable FEC codewords or lane symbol errors. No test frames were sent. [Idle link counters](d8s2/#english)
 
 ## Build D8
 
