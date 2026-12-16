@@ -126,134 +126,90 @@ To inspect cage state without losing host visibility, `D8S1` kept both PCIe endp
 
 A module can override its low-power input. D8S1 changed the UART handshake with the controller, and the capture included neither the override bits in byte 93 nor measurements of power draw or optical output. The next experiment was to drive `LPMode` low and compare receiver status before and after that change within a single boot.
 
-## 16 December · Simulating module startup
+## 16 December · D8S2 startup sequencer from simulation to flash
 
-The [D8S2 sequencer](../../d8s2/#english) checks each module, clears LPMode and reads both GPIO registers back. In the UART simulation the first I²C read failed and the retry succeeded. The sequencer never automatically retries an unacknowledged write, since the controller may have applied it already. Simulated GPIO readback changed from `9C/9C` to `99/99`.
+Both `LPMode` pins read high on D8S1. The [D8S2 sequencer](../../d8s2/#english) runs at 50 MHz and sends a fixed sequence of requests to the board controller. It checks each module, clears `LPMode` and reads the GPIOs back. The FPGA issues the writes internally. The host diagnostic window remains read-only.
 
-## 16 December, 06:25 JST · Synthesis complete
+I wanted to check the pins first, then look for RX PCS block lock and FEC alignment at idle. Checking frame delivery would take a separate traffic test.
 
-The netlist retained both host QDMAs and both CMACs. Vivado estimated 734 LUTs and 525 FFs for the startup sequencer. The same three warnings appeared as in the previous build. Two concern overridden constraint properties. The third references constraints for a converter no longer instantiated. I’ll recheck the applied constraints during implementation.
+### Retrying a read is straightforward. Retrying a write is risky.
 
-On hardware I'll check the pin levels first, then PCS lock and FEC alignment at idle. Once both links are stable I'll start traffic and compare the counters.
+If an acknowledgement goes missing, the controller may already have applied the masked write. The sequencer never repeats that write automatically. Before attempting a rollback it checks both cages and the local pins again.
 
-## 16 December · Incremental implementation
+The UART testbench replayed replies captured on the card, with 434 clocks per bit at 50 MHz. Only the delays between operations were shortened. The first I²C read on the first cage failed and succeeded on retry. Initialization took 70 exchanges (2,328 bytes), including four masked writes. Both simulated GPIO values went from `0x9C` to `0x99`.
 
-Design linking and physical mapping checks passed. The new controller diagnostic window uses the 50 MHz clock. After `opt_design`, Vivado started importing the routed D8S1 checkpoint as a placement and routing reference. D8S2 needs its own post-route timing report.
+The same RTL passed 23 message-level tests covering lost acknowledgements, a refusal on the second cage and a warm start with the modules already in normal power mode. In that last case the sequencer skipped the redundant writes.
 
-## 16 December · Post-placement timing estimate
+### Top-level synthesis at 06:25 JST
 
-Vivado finished incremental placement with an estimated WNS of **+0.014 ns** at the original clock targets. With only 14 ps of estimated setup margin, the routed net delays could change the result. Final STA will follow routing. The three constraint warnings are still open, and the card is still running the previous image.
+Both host QDMAs and both CMACs were present in the synthesized netlist. Vivado estimated 734 LUTs and 525 flip-flops for the sequencer. The three constraint warnings carried over from D8S1. Two concerned property overrides and one pointed to a constraint file for a converter no longer instantiated. I kept all three on the list for implementation review.
 
-## 16 December · First routing pass
+### Incremental placement and routing
 
-The router estimated 19 ps of setup slack, up from 14 ps after placement. Hold slack was just 4 ps.
+After linking the design, checking the physical mapping and running `opt_design`, I used the routed D8S1 checkpoint as the incremental reference. The new diagnostic window ran at 50 MHz. All clock targets stayed the same.
 
-| Router estimate | WNS | TNS | WHS | THS |
-|---|---:|---:|---:|---:|
-| First pass | +0.019 ns | 0 ns | +0.004 ns | 0 ns |
+| Implementation stage | Metric type | WNS | TNS | WHS | THS | Min pulse-width slack | Min bus-skew slack |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Post-placement | Estimated interconnect | +0.014 ns | — | — | — | — | — |
+| First-pass router | Router stage estimate | +0.019 ns | 0 ns | +0.004 ns | 0 ns | — | — |
+| Final routed report | Post-route STA | +0.019 ns | 0 ns | +0.004 ns | 0 ns | 0.000 ns | +1.066 ns |
 
-Vivado flagged a new issue with global clock routing guidance. The three earlier constraint warnings are still open. The clock warning warrants a separate check with the routed DCP reopened.
+Vivado routed all 508,948 nets without errors. The router's 19 ps setup and 4 ps hold estimates held up in STA. Minimum pulse-width slack came in at **0.000 ns**. DRC reported no errors or critical warnings. The 18 critical CDC source/destination pairs and three `TIMING-7` clock pairs matched D8S1 and remain open for review.
 
-## 16 December · D8S2 post-route timing
+### Reopening the checkpoint after warning 35-4475
 
-Vivado routed all 508,948 routable nets without routing errors. Setup and hold slack matched the router estimates. The pulse-width check had no margin at the reported precision.
+Incremental routing flagged a global clock routing guide (`35-4475`) and failed to replay one TX optimization. I reopened `routed.dcp` and checked every net with caching disabled.
 
-| WNS | WHS | Minimum pulse-width slack | Minimum bus skew slack |
-|---:|---:|---:|---:|
-| +0.019 ns | +0.004 ns | 0.000 ns | +1.066 ns |
-
-DRC reported no errors or critical warnings. The 18 critical CDC source/destination pairs and three TIMING-7 clock pairs were all present in D8S1.
-
-## 16 December · Checking clock routing after warning 35-4475
-
-Vivado issued global clock routing guidance warning `35-4475` during incremental implementation. I reopened the final routed DCP and checked every net without using cached results.
-
-| Check | Result |
+| Independent audit | Finding |
 |---|---|
-| Routing status | `ROUTED_FULLY=1`, `ERRORS_IN_ROUTES=0` |
-| Clock definitions and periods | All 70 matched the original report |
-| Global clock nets | All 10,546 `GLOBAL_CLOCK` records showed `ROUTED` |
-| Independent STA and DRC | All four margins above matched. DRC again reported no errors or critical warnings. |
+| Net routing coverage | `ROUTED_FULLY=1`, `ERRORS_IN_ROUTES=0` |
+| Clock definitions and periods | All 70 clocks matched the original timing report |
+| Global clock trees | All 10,546 `GLOBAL_CLOCK` entries reported `ROUTED` |
+| Independent STA and DRC | Reproduced all four slack margins above. Zero DRC errors or critical warnings |
+| Unreplayed TX optimization | Audited all 2,323 affected registers individually. Worst setup and hold slacks were both positive |
 
-Vivado could not replay one TX optimization from the reference design. The worst setup and hold slacks across the 2,323 affected registers were both positive. With the clock definitions, routing and timing checked independently, I accepted this route and kept the warning in the log.
+I accepted the route and kept the warning in the build record. The QDMA review covered three groups of 121, 138 and 112 paths. All 371 passed when checked against the original start pins, end pins and clocks. Minimum setup slack for that subset was **+0.191 ns**. The design-wide WNS was **+0.019 ns**. Both host endpoints were configured for Gen4 x8.
 
-## 16 December · QDMA timing review and bitstream generation
+### Preserving the tail of the last flash sector
 
-The 371 QDMA methodology findings fell into three groups of 121, 138 and 112 paths. I rechecked each path using its original start pin, end pin and associated clocks. All 371 passed. The worst setup slack in this subset was **+0.191 ns**. Design-wide WNS remains **+0.019 ns**.
+Pre-bitstream DRC reported no errors. Vivado generated the `SPIx4` bitstream and debug probes before `write_bitstream` exited. The `.bit`, `.ltx`, `.mcs` and rollback package passed offline checks.
 
-Both host endpoints target Gen4 x8. The board still runs the previous image, so the negotiated speed of each D8S2 link remains untested.
+The D8S2 payload ends partway through an erase sector. I built the programming image from just the whole sectors needed to hold it, filling the unused end of the last sector with the original D8S1 bytes. Only the FPGA configuration flash was updated. The board controller kept its existing firmware.
 
-## 16 December · Bitstream and debug probes
+## 16 December · Programming D8S2 and reloading the FPGA with Windows running
 
-The pre-bitstream DRC reported zero errors. Vivado wrote the SPIx4 bitstream and debug probes and reported `Bitgen Completed Successfully`. At that point the `write_bitstream` process had yet to exit.
+### Checking the first 40 MiB before and after programming
 
-## 16 December · Checking the flash image and rollback package
+JTAG still identified D8S1. Both PCIe links were up at Gen3 x8, both drivers were running and Windows had logged no WHEA events since boot. `VCCINT` measured 0.847–0.850 V.
 
-The bitstream, debug probes and MCS file passed consistency checks. The rollback package passed offline verification as well.
+Through a temporary SPI bridge I read the first 40 MiB of flash and compared it byte for byte with the previous D8S1 readback. It matched, as did separate reads of the first 4 KiB and the last sector targeted for programming.
 
-The D8S2 image ends partway through a flash sector. Since an erase affects the entire sector, the prepared image preserves the D8S1 bytes beyond the end of the new bitstream. The update plan covers only the sectors occupied by D8S2.
+Vivado finished `Program/Verify` in 11 minutes 35 seconds. An independent 40 MiB readback matched the expected SHA-256 digest. All **4,810,684 bytes** after the payload within that range matched the original backup, including the unused tail of the last sector. The host stayed up with no new WHEA or bugcheck events.
 
-## 16 December · D8S1 baseline before the update
+### One more read on hardware than in simulation
 
-I checked the JTAG USERCODE before switching to the temporary SPI bridge. It matched D8S1. VCCINT measured 0.847–0.850 V, both endpoints negotiated Gen3 x8 and both drivers reported normal status. Windows logged no WHEA events from host boot through this check.
+I used SmartLynq to reload the FPGA once from flash without restarting Windows. Three consecutive reads returned `DONE=1`, `EOS=1` and `USERCODE=0x44385332` (D8S2). `VCCINT` stayed at 0.847–0.850 V. Automatic boot and PCIe re-enumeration would have to wait for a full power cycle.
 
-The same checks will be repeated after the update.
+The `GPR2` trace contained **71 requests**. The extra one was an ID read on the second cage. Only the first cage needed a retry in simulation. On hardware both initial reads returned `0x05`, and both succeeded on the next try. The sequencer still issued exactly four masked writes.
 
-## 16 December · Backup verified before programming D8S2
+GPIO readback changed from `0x9C` to `0x99` on both cages fitted with Finisar `FTLC9559REPM` modules. Power was enabled, reset was inactive and both `ModSelL` and `LPMode` read low.
 
-I compared the 40 MiB backup from the temporary SPI bridge with the verified readback from the previous D8S1 write. Every byte matched. I also reread the first 4 KiB and the last sector separately. Both matched, and the host logged no WHEA events or unexpected restarts after the bridge came up.
+### Two separate idle captures
 
-With the D8S1 backup verified, I started programming D8S2.
+D8S1 had counted no codewords in 30 seconds with both MAC clocks running. On D8S2 both receivers were locked by the first sample. The second capture started after a gap, with no reset or parameter change. The startup record was byte-for-byte identical on both reads.
 
-## 16 December · D8S2 flash programming and verification
+| Idle capture window | Port | Locked samples | FEC codeword delta | Corrected / uncorrectable delta | Per-lane symbol error delta |
+|---|---|---:|---:|---:|---:|
+| Window 1 · 60 s | QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
+| Window 1 · 60 s | QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
+| Window 2 · 300 s | QSFP2 | 301/301 | 5,859,591,389 | 0 / 0 | 0 on all four |
+| Window 2 · 300 s | QSFP1 | 301/301 | 5,859,454,483 | 0 / 0 | 0 on all four |
 
-Vivado reported success after 11 minutes 35 seconds for Program/Verify. I then read back the entire 40 MiB independently.
+Both 32-bit counters crossed zero twice in the five-minute capture. They were already running when sampling began. A single unsigned 32-bit subtraction across the window would lose 2³² codewords per port. Instead, I took each one-second difference modulo 2³² and summed all 300 intervals.
 
-## 16 December · Verifying the bytes beyond the payload
+Both PCIe links reported up on all eight checks in the first capture and all 32 in the second. During the latter, `VCCINT` measured 0.847–0.850 V and die temperature ranged from 49.6 to 57.0 °C. The host stayed up without new WHEA events through JTAG disconnect.
 
-The SHA-256 digest of the full readback matched the expected value. I also compared all 4,810,684 bytes after the payload against the D8S1 backup. Every byte matched, including the unused tail of the last programmed sector.
-
-The host boot time stayed the same throughout the update. Windows logged no new WHEA events or bug checks.
-
-## 16 December · Reloading the FPGA with the host running
-
-I triggered a single reload from flash through SmartLynq, then read the configuration status three times. Each read showed `DONE=1`, `EOS=1` and the D8S2 USERCODE, `0x44385332`. VCCINT measured 0.847–0.850 V. The host stayed up and the system log showed no anomalies.
-
-A cold boot and Windows re-enumeration still need separate tests.
-
-## 16 December · One more read on hardware than in simulation
-
-GPR2 logged 71 requests on the card versus 70 in the UART simulation. The difference was a second module ID retry. In simulation only the first port needed one. On hardware the controller returned `0x05` on the first ID read on each port. Both reads succeeded on retry. All four masked writes ran exactly once.
-
-GPIO readback changed from `0x9C` to `0x99` on both FTLC9559REPM modules. Both had power enabled, reset released, `ModSelL=0` and `LPMode=0`.
-
-## 16 December · Both receivers locked after the FPGA reload
-
-On the earlier boot, both MAC clocks were running but neither receiver counted a single FEC codeword in 30 seconds. With D8S2 loaded, each receiver counted over a billion codewords in a minute at idle.
-
-| Port | Locked samples in 60 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
-|---|---:|---:|---:|---:|
-| QSFP2 | 61/61 | 1,172,046,628 | 0 / 0 | 0 on all four |
-| QSFP1 | 61/61 | 1,171,888,046 | 0 / 0 | 0 on all four |
-
-Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running.
-
-No test frames were sent. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
-
-## 16 December · Two counter wraps in a five-minute idle capture
-
-The FPGA stayed on the same boot for two separate idle captures, first 60 seconds and later 300 seconds. There was no reset or parameter write between captures. The startup records matched byte for byte.
-
-| Port | Locked samples in 300 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
-|---|---:|---:|---:|---:|
-| QSFP2 | 301/301 | 5,859,591,389 | 0 / 0 | 0 on all four |
-| QSFP1 | 301/301 | 5,859,454,483 | 0 / 0 | 0 on all four |
-
-Both 32-bit codeword counters wrapped twice during the longer capture. To verify the totals, I calculated the difference between consecutive one-second samples modulo 2³² and summed all 300 deltas.
-
-Both PCIe links reported up in all 32 checks. VCCINT ranged from 0.847 to 0.850 V and die temperature from 49.6 to 57.0 °C. The host stayed up with no new WHEA events. The JTAG session is closed.
-
-No test frames were sent in either window. D8S2 throughput remains unmeasured.
+Neither capture sent test frames. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput was still untested.
 
 ## 16 December · PCIe enumeration after a full power cycle
 
