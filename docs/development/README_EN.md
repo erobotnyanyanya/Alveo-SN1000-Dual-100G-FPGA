@@ -177,7 +177,11 @@ The same checks will be repeated after the update.
 
 I compared the 40 MiB backup from the temporary SPI bridge with the verified readback from the previous D8S1 write. Every byte matched. I also reread the first 4 KiB and the last sector separately. Both matched, and the host logged no WHEA events or unexpected restarts after the bridge came up.
 
-Those checks cover D8S1. Programming D8S2 has started. Program/Verify and the full readback are still pending, and hardware testing has yet to begin.
+With the D8S1 backup verified, I started programming D8S2.
+
+## 16 December · D8S2 flash programming and verification
+
+Vivado reported success after 11 minutes 35 seconds for Program/Verify. A separate readback of the full 40 MiB is in progress. The FPGA has yet to boot D8S2.
 
 ## Next steps
 

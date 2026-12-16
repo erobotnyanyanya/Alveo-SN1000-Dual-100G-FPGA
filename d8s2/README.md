@@ -3,7 +3,7 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**D8S2 已开始写入 Flash。** 还在等 Program/Verify 和完整读回，尚未做 D8S2 实卡测试。
+**Vivado 已完成 D8S2 的 Flash 写入和校验，耗时 11 分 35 秒。** 正在独立读回 40 MiB，尚未启动 D8S2。
 
 **位流、调试探针和 MCS 文件的一致性检查通过，回退包也通过了离线验证。** 生成前 DRC 零错误，Bitgen 成功输出 SPIx4 位流。
 
@@ -26,7 +26,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–17 结果 |
+| 检查 | 阶段 2–18 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -73,7 +73,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 17 · D8S2 flash programming has started.** Program/Verify and a full readback are pending. D8S2 has not yet been tested on hardware.
+**Stage 18 · Vivado reported a successful Program/Verify in 11 minutes 35 seconds.** An independent 40 MiB readback is in progress. The FPGA has yet to boot D8S2.
 
 **Pre-update checks on D8S1.** Both PCIe endpoints negotiated Gen3 x8 and both drivers reported normal status. Windows logged no WHEA events between host boot and the check. The JTAG USERCODE matched D8S1 and VCCINT measured 0.847–0.850 V.
 
