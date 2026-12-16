@@ -329,9 +329,22 @@ Vivado hit an access violation while reading IP constraints after synthesis. Aft
 
 ### D8S3 placement
 
-The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. Routing is in progress. The public flow places the design from scratch and needs no reference checkpoint.
+The lab run reused about 99.4% of the cell placements from the routed D8S2 checkpoint. All external ports matched. Estimated WNS after placement was **+0.019 ns**. The public flow places the design from scratch and needs no reference checkpoint.
 
-Vivado flagged two clock routing trees during incremental reuse. Once routing finishes, the next check is to reopen the routed checkpoint in a separate process, verify every clock and trace the TX and RX paths on both CMACs. The placement estimate alone cannot establish timing closure.
+Vivado flagged two clock routing trees during incremental reuse. The routed checkpoint is being reopened in a separate Vivado process to check every clock and both directions of each CMAC.
+
+### D8S3 post-route timing
+
+All 511,410 routable nets were fully routed with zero routing errors. The first post-route timing report matched the placement estimate for setup. Hold slack was much tighter.
+
+| Check | Worst slack | Total negative slack |
+| --- | ---: | ---: |
+| Setup | WNS +0.019 ns | TNS 0 ns |
+| Hold | WHS +0.001 ns | THS 0 ns |
+
+Each host endpoint uses a separate Gen4 x8 PCIe block and eight GTY lanes. Apart from feedback to the pulse register itself, the new reset pulse drives only the RX reset synchronizer on logical port 0 (QSFP2). The external datapath reset inputs for both transmitters and the QSFP1 receiver are tied low. There is no direct connection to PCIe.
+
+The worst slack across 247 snapshot paths between clock domains was +2.287 ns. The CDC report flagged the same 18 critical destinations as D8S2. The routed netlist tells us where the pulse goes. Its effect on CH1 still needs a board test.
 
 ### Reading the reset count
 

@@ -59,7 +59,7 @@ After a 30-second shutdown with AC still connected, both endpoints responded to 
 
 Four one-minute samples on that same cold boot put the corrected fraction at **48.84%, 44.80%, 31.61% and 22.06%** of received codewords. No test frames were sent. The percentages measure how often FEC intervened. They do not give a bit error rate. [Startup timing and counter deltas](d8s2/#english)
 
-The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. [Placement is complete](docs/development/README_EN.md#d8s3) and routing is underway. The board still runs D8S2.
+The rate fell on its own with no reset or cable change. To test what an RX restart actually buys, [D8S3](d8s3/README_EN.md) takes a 60-second idle capture on either side of a single reset request to all four QSFP2 RX lanes. The [first post-route timing report](docs/development/README_EN.md#d8s3) shows 19 ps of setup slack and just 1 ps of hold slack. An independent clock and CMAC check is in progress. The board still runs D8S2.
 
 ## Build D8
 
