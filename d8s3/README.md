@@ -6,6 +6,41 @@ D8S2 整机断电再开机，两口都能锁住，QSFP2 的 CH1 却一直在纠�
 
 这版在同一次启动里留了四张计数器快照。两只模块初始化完成、两口连续锁定 2 秒后，先测 60 秒空闲链路。确认 DMA 和光口自测都空闲，再给 QSFP2 的四路 GTM RX 发一次复位脉冲（125 MHz，16 拍）。等复位响应、重新锁定并稳定 2 秒，再测 60 秒。每段各算各的增量，避免把复位清零当成纠错消失。PCIe 和 TX 没接这根复位线，对端仍可能短暂报故障。
 
+## 编译 D8S3
+
+在仓库根目录执行。参考环境为 Python 3.10+、Vivado 2026.2，安装 `xcu26-vsva1365-2L-e` 器件支持，确认 QDMA 5.1、CMAC UltraScale+ 3.1 等 IP 的许可可用于生成 bit。加载 Vivado 环境，或用 `--vivado` 指定可执行文件。输出目录选短一点的英文路径，不带空格。
+
+```sh
+python -B d8s3/build.py out
+```
+
+[构建脚本](build.py) 首次运行会下载 [两份固定版本的上游文件](../NOTICE.md)，按 [D8 清单](../d8/p9/manifest.json) 和 [D8S3 差异清单](overlay.json) 校验源码。离线机器可以加 `--upstream out/p9`，也可以给出对应版本的 OpenNIC Shell 根目录。全量布局布线不需要 D8S2 的 DCP。
+
+成功后到 `out/p12/r4/` 下找 `n6_44385333_lab.bit` 和 `n6_44385333_lab.ltx`。脚本到这里结束，不连接板卡。**上板前先核实 VCCINT 稳定在 0.85 V**，详见[板级排障](../docs/bring-up/)。
+
+### 分段跑
+
+下面这组命令和上面的一键构建二选一。首次运行用新目录，续跑时沿用同一个目录。
+
+```sh
+python -B d8s3/build.py out --until synth
+python -B d8s3/build.py out --start route --until check
+python -B d8s3/build.py out --start bit
+```
+
+| 阶段 | 主要工作 |
+| --- | --- |
+| `prepare` | [组装源码](prepare.py)，只跑这一步无需 Vivado |
+| `project` | 建工程，核对两套 QDMA、管脚和调试 IP |
+| `synth` | [生成 IP 和综合检查点](flow/synth.tcl) |
+| `route` | [重新链接网表](flow/link.tcl)，优化、布局、布线，输出时序和 [RX 路径记录](flow/audit_rx.tcl) |
+| `check` | [核对报告](validate.py)，重新打开布线检查点，逐条复查 QDMA 的 TIMING-16 路径 |
+| `bit` | 续跑时先重做检查，再[导出 bit 和探针](flow/bit.tcl)，核对器件、USERID 和探针布局 |
+
+布局估计看 `placed.rpt`，最终时序看 `timing.rpt`。同目录下还有 `route_status.rpt`、`bus_skew.rpt`、`pulse_width.rpt`、`drc.rpt`、`cdc_details.rpt` 和 `methodology_recheck.tsv`。检查器沿用 D8S2 的 CDC 目的端和 TIMING-7 时钟对作对照，原有告警仍需复核。时序失败或出现新的关键告警时，先看对应报告。源码或约束有改动时另开输出目录。
+
+[开发日志和实测进度](../docs/development/#d8s3)
+
 ## 跑仿真
 
 在仓库根目录执行。用 Python 3 和 Vivado 自带的 XSim，已在 2026.2 测试。加载 Vivado 环境后直接跑，也可以在命令后加 `--vivado` 指定含 `bin` 和 `data` 的安装目录。
@@ -30,11 +65,3 @@ python -B d8s3/sim/run.py
 从 [顶层](src/open_nic_shell.sv) 顺着 [模块就绪信号](src/d8_management.sv) 找到 [控制器和读回窗口](src/n6_board.sv)。接收复位经过 [CMAC 子系统](src/cmac_subsystem/cmac_subsystem.sv)，快照逻辑在 [CMAC 封装](src/cmac_subsystem/cmac_subsystem_cmac_wrapper.sv) 末尾。仿真直接取这两处的控制器和采样模块。
 
 这份目录包含相对 [D8](../d8/p9/) 改过的全部六个文件，包括 [版本标识](script/n6_config.tcl)。不用先叠加 D8S1 或 D8S2。要拼出完整源码树，按 [上游依赖说明](../NOTICE.md) 准备好 OpenNIC Shell，也可以复用 D8 准备阶段生成的 p9 目录。
-
-```sh
-python d8s3/prepare.py out/p12 --upstream out/p9
-```
-
-输出目录必须是新目录。[脚本](prepare.py) 按 [D8 清单](../d8/p9/manifest.json) 和 [D8S3 差异清单](overlay.json) 校验并组装源码，到此为止。原有 D8 构建脚本仍然只构建 D8。
-
-[综合、布局布线和上板记录](../docs/development/#d8s3) · [返回首页](../README.md)

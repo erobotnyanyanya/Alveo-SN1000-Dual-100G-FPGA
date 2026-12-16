@@ -77,3 +77,10 @@
 !/d8s3/src/n6_board.sv
 !/d8s3/src/open_nic_shell.sv
 !/d8s3/README_EN.md
+!/d8s3/build.py
+!/d8s3/validate.py
+!/d8s3/test_build.py
+!/d8s3/flow/synth.tcl
+!/d8s3/flow/link.tcl
+!/d8s3/flow/bit.tcl
+!/d8s3/flow/audit_rx.tcl

@@ -23,14 +23,36 @@ To run one test, replace `check` with its name.
 * [readback](sim/readback_tb.sv) drives synthetic counters across a 32-bit wrap, transfers four snapshots across the clock boundary and reads the 48-word AXI window twice under backpressure. The [decoder](sim/check.py) expects injected CH1 errors before the restart and none afterwards. That transition is a test vector.
 * [uart](sim/uart_tb.sv) runs at 50 MHz with 434 clocks per bit and shorter inter-command delays. The first module ID read fails once. The bench checks retry behavior, readiness after both cages pass and deassertion on reset. It constructs replies from the RTL predicates, so it exercises the state machine without a private capture but cannot independently validate the command table.
 
+## Build a bitstream
+
+Run from the repository root with Python 3.10+ and Vivado on PATH, or pass `--vivado` with the executable path. The reference toolchain is Vivado 2026.2 with device support for `xcu26-vsva1365-2L-e` and licenses for bitstream generation with QDMA 5.1 and CMAC UltraScale+ 3.1. Keep the output path short, ASCII only and free of spaces.
+
+```sh
+python -B d8s3/build.py out
+```
+
+The [driver](build.py) fetches [two pinned upstream files](../NOTICE.md) and verifies the [base](../d8/p9/manifest.json) and [overlay](overlay.json) hashes. For an offline build, add `--upstream out/p9` or point that option at the matching OpenNIC Shell checkout. Placement and routing start from scratch without a D8S2 checkpoint.
+
+Look for `n6_44385333_lab.bit` and `n6_44385333_lab.ltx` under `out/p12/r4/`. The build never connects to a board. **Verify that VCCINT holds at 0.85 V before board tests.** See the [bring-up notes](../docs/bring-up/README_EN.md).
+
+### Stop and resume
+
+Use these commands in place of the one above to inspect intermediate results. Start with a fresh output directory and keep it for all three invocations.
+
+```sh
+python -B d8s3/build.py out --until synth
+python -B d8s3/build.py out --start route --until check
+python -B d8s3/build.py out --start bit
+```
+
+* `prepare` [assembles the sources](prepare.py) with Python alone. `project` creates the Vivado project and checks pin assignments, both host endpoints and debug IP.
+* [synth](flow/synth.tcl) stops once the IP and top-level checkpoint are ready. [route](flow/link.tcl) links that netlist in a fresh process, runs optimization, placement and routing, then writes timing reports and an [RX path audit](flow/audit_rx.tcl).
+* [check](validate.py) validates the reports and reopens the routed design to check the individual QDMA paths flagged by TIMING-16. Resuming at [bit](flow/bit.tcl) repeats those checks before export. The driver verifies the device, image ID and debug probe layout.
+
+Compare the placement estimate in `placed.rpt` with final slack in `timing.rpt`. The same directory contains `route_status.rpt`, `bus_skew.rpt`, `pulse_width.rpt`, `drc.rpt`, `cdc_details.rpt` and `methodology_recheck.tsv`. The checks flag changes against D8S2's known CDC destinations and TIMING-7 clock pairs. Review the existing crossings even on a successful build. Use a new output directory after changing sources or constraints.
+
 ## Source layout
 
 The [top level](src/open_nic_shell.sv) connects [module readiness](src/d8_management.sv) to the [controller and AXI readout](src/n6_board.sv). Follow the restart request through the [CMAC subsystem](src/cmac_subsystem/cmac_subsystem.sv) to the [wrapper](src/cmac_subsystem/cmac_subsystem_cmac_wrapper.sv). The simulator extracts the controller and snapshot modules directly from the implementation sources.
 
 The six files here, including the [image ID](script/n6_config.tcl), replace their counterparts in [D8](../d8/p9/). No intermediate overlays are needed. To assemble the full source tree, point `--upstream` at the [pinned OpenNIC Shell checkout](../NOTICE.md) or an existing p9 tree from the D8 prepare step.
-
-```sh
-python d8s3/prepare.py out/p12 --upstream out/p9
-```
-
-[prepare.py](prepare.py) verifies the [base hashes](../d8/p9/manifest.json) and [six replacements](overlay.json) before writing a new directory. It stops at source preparation. The D8 build flow still targets D8.

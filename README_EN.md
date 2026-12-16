@@ -60,9 +60,11 @@ GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modul
 
 After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **Optical link quality failed on repeat testing.** Four separate idle captures after the same cold boot showed corrected codeword fractions of 48.84%, 44.80%, 31.61% and 22.06% at QSFP2 without a receiver restart. These figures are not BER. Corrections continued in every sampling interval. Errors remained concentrated on QSFP2 RX CH1. There were no corrections in the reverse direction and no uncorrectable codewords in either direction. All 71 startup requests matched across the two boots. The cause of the CH1 errors remains open. [Counters and startup timing](d8s2/#english)
 
-[D8S3 sources and XSim tests](d8s3/README_EN.md) cover a single QSFP2 RX restart between two 60-second idle captures. Top-level synthesis passed. Post-route timing and board measurements are pending.
+[D8S3 build scripts, RTL and XSim tests](d8s3/README_EN.md) cover a single QSFP2 RX restart between two 60-second idle captures. Top-level synthesis passed. Post-route timing and board measurements are pending.
 
 ## Build D8
+
+For the QSFP2 RX restart experiment, use the [D8S3 build](d8s3/README_EN.md#build-a-bitstream) instead.
 
 I used Windows 11, Vivado 2026.2, Python 3.10+ and Git. Install device support for `xcu26-vsva1365-2L-e`, including QDMA 5.1 and CMAC UltraScale+ 3.1. Run the commands below in PowerShell with Vivado and Python on `PATH`. No card is required.
 
