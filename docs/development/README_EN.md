@@ -560,7 +560,19 @@ An offline replay and eight negative cases were added. This finite run did not t
 
 The 0.9.6.3 hardware run left RX queue drain unconfirmed on both endpoints. The 0.9.6.4 candidate follows the Windows reference implementation for RX writeback and the final-entry check. It limits the activity threshold based on the actual prefetch depth and samples additional RX counters. The existing safeguards for both endpoints remain in place.
 
-The offline model passed 12,898 access fault injections, 102,500 frame checks and 395 deployment error cases. There are no hardware results for this candidate yet. Queue drain remains unconfirmed and sustained throughput has yet to be measured.
+The offline model passed 12,898 access fault injections, 102,500 frame checks and 395 deployment error cases.
+
+<a id="d8s4-writeback-board"></a>
+
+### KMDF 0.9.6.4 · Both RX hardware contexts still read 0x300 in W1
+
+The card ran D8S4 with two Gen3 x8 links. Each direction carried one batch of 255 frames, 64 bytes each. All 510 payloads matched. Both endpoints passed CQ acknowledgement and STOP marker checks. FEC error counts stayed flat during the run.
+
+RX hardware context W1 still read `0x300` on both endpoints. The driver retained both mappings. Safe queue drain remains unconfirmed and sustained throughput has yet to be measured.
+
+### KMDF 0.9.6.5 · Changing one prefetch setting
+
+The next comparison disables low-latency prefetch per queue and leaves the other settings unchanged. The offline build and regression tests passed. This version has not run on hardware.
 
 ## Next steps
 

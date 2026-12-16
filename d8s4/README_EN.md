@@ -46,7 +46,9 @@ The [KMDF 0.9.6.3 offline regression](../docs/development/README_EN.md#d8s4-stag
 
 [KMDF 0.9.6.3](../docs/development/README_EN.md#d8s4-staged-board) ran one staged transfer over two Gen3 x8 links, 255 frames per direction. All 510 payloads and completions matched. Both ACK and STOP marker checks passed. RX W1 changed from `0x200` to `0x300` on the first frame and stayed at `0x300` at the final check. Queue drain, ring wraparound and sustained throughput remain unverified.
 
-The [KMDF 0.9.6.4 candidate](../docs/development/README_EN.md#d8s4-rx-writeback) passed offline tests with revised RX writeback and final-entry checks. Hardware confirmation of queue drain is still pending.
+The [KMDF 0.9.6.4 candidate](../docs/development/README_EN.md#d8s4-rx-writeback) passed offline tests with revised RX writeback and final-entry checks.
+
+[KMDF 0.9.6.4](../docs/development/README_EN.md#d8s4-writeback-board) transferred 255 frames of 64 bytes in each direction over two Gen3 x8 links. All 510 payloads matched. Both CQ ACK and STOP marker checks passed. RX W1 remained at `0x300` on both endpoints. Queue drain and sustained throughput remain unverified. The 0.9.6.5 prefetch comparison has only run offline.
 
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
