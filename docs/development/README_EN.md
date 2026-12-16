@@ -524,7 +524,15 @@ The single-frame run left PORT0 RX W1 at `0x300` after STOP. To get a baseline f
 
 The experimental Windows driver built offline. The model covered 255 frames per direction, 510 in total, each 64 bytes long, with a completion for each frame. All 8,690 queue fault-injection cases, 101,740 frame checks and 138 deployment error cases passed.
 
-This build has yet to run on the card. The model cannot establish whether the hardware queues drain after 255 frames.
+<a id="d8s4-255-hardware"></a>
+
+### KMDF 0.9.6.2 · All 510 frames matched, but RX W1 still read 0x300
+
+With D8S4 on the card and both PCIe links at Gen3 x8, the Windows driver sent one batch of 255 frames in each direction. Every 64-byte frame and its completion checked out. Both CQ ACK counts reached 255 and both STOP marker checks passed. Neither corrected nor uncorrectable FEC codeword counts increased during the run.
+
+The hardware RX descriptor fetch index reached 255 and the credit count fell to zero. After STOP, RX context word 1 on the first endpoint still read `0x300`, just as it had in the single-frame test. The run stopped before the second endpoint reached its final check. Queue drain remains unconfirmed. Both mappings were retained and automatic retries were disabled.
+
+An offline regression test now covers this failure and passes. The card ran only one batch per direction. Repeated DMA and sustained throughput remain untested, and the driver is still experimental.
 
 ## Next steps
 

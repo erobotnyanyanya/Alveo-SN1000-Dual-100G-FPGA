@@ -38,7 +38,9 @@ D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/
 
 [KMDF 0.9.6.1 复测](../docs/development/#d8s4-rx-w1)时，双向各一帧 64 字节校验通过，两端 CQ ACK 和 STOP marker 检查也都通过了。停队后两端 TX 状态和 credit 计数归零，PORT0 的 RX W1 仍为 `0x300`，PORT1 尚未完成最后一步检查。排空未确认，两端映射都保留着。持续吞吐待测。
 
-[KMDF 0.9.6.2 离线实验](../docs/development/#d8s4-255-model)把每个方向的帧数固定为 255，发第一帧前先采一次 RX 状态。这版还没上卡，硬件排空待测。
+[KMDF 0.9.6.2 离线实验](../docs/development/#d8s4-255-model)把每个方向的帧数固定为 255，发第一帧前先采一次 RX 状态。
+
+[KMDF 0.9.6.2 实卡测试](../docs/development/#d8s4-255-hardware)时，两路 PCIe 都跑在 Gen3 x8。双向各发一批 255 帧，每帧 64 字节，510 帧和对应的完成项全部校验通过。两端 CQ ACK 都到了 255，STOP marker 检查也都通过了。停队后首个端点的 RX W1 仍为 `0x300`，排空尚未确认，持续吞吐还没测。
 
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
