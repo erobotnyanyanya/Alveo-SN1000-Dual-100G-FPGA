@@ -462,7 +462,7 @@ XSim ran both packet adapters on asynchronous clocks, with a link model connecti
 
 The testbench staggered the two marker responses during queue shutdown. In the test vectors, each port used marker ID 256 after its 255 data frames. The QDMA cores, optical link, completion color bits and QSTS responses were all modeled.
 
-The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. It remains unsigned and uninstalled. No DMA transfers have run on the card.
+The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. That test ran without installing the package or issuing DMA transfers on the card.
 
 ### D8S4 · Per-port drain logic and the EQDMA completion context
 
@@ -537,6 +537,12 @@ Windows captured two snapshots 8.390 seconds apart. All 95 BAR0 entries per endp
 | QSFP1 | 164,062,497 | 0 / 0 | 0 | 0 on all four |
 
 These deltas cover only the two Windows snapshots, separate from the 60-second boot check. The cumulative uncorrectable count on QSFP1 stayed at 3. Codewords accumulate even on idle links. This test exercised register reads only, with no host memory DMA or test frames.
+
+### D8S4 · Checking BAR0 defaults before loading KMDF 0.9.4
+
+Both rounds of BAR0 reads from UMDF 0.8.5.0 matched the defaults expected by KMDF 0.9.4. Reading 95 entries twice on each endpoint gave 380 matches. The previous driver was backed up and verified locally. The offline run passed 1,280 CPU tests and 74 negative deployment tests.
+
+UMDF 0.8.5.0 is still running on both endpoints. KMDF 0.9.4 has yet to load. After the maintenance reboot, the first hardware check will exercise WDF buffer allocation and release on each endpoint. Host memory DMA remains untested.
 
 ## Next steps
 
