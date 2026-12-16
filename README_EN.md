@@ -58,7 +58,7 @@ The 40 MiB backup matched the verified D8S1 readback byte for byte. Vivado progr
 
 GPR2 recorded a GPIO transition from `0x9C` to `0x99` on both FTLC9559REPM modules. Both LPMode pins read low. The first ID read on each port returned `0x05`, then succeeded on retry. Each receiver showed lock in 61/61 samples over 60 seconds and 301/301 samples in a separate 300-second capture on the same FPGA boot. Neither port recorded any new corrected or uncorrectable FEC codewords or lane symbol errors. No test frames were sent. [Idle link counters](d8s2/#english)
 
-After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **The first check after this power cycle showed substantial FEC correction in one direction.** Full counts are pending.
+After a subsequent full power cycle, Windows enumerated both endpoints on separate root ports at **Gen3 x8**. D8S2 booted automatically from flash with LPMode low on both ports. **FEC corrected 48.84% of the codewords received at QSFP2** during the first 60.004 seconds of idle monitoring. This is a codeword fraction, not BER. Both ports stayed locked. All symbol errors mapped to QSFP2 RX CH1. The reverse direction showed no new errors, and neither receiver recorded an uncorrectable codeword. [Counter details](d8s2/#english)
 
 ## Build D8
 

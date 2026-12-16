@@ -241,7 +241,19 @@ No FPGA reload command was issued after power-up. SmartLynq read `USERCODE=0x443
 
 The initial `0x41` message was 19 bytes long. On each port the controller returned `0x05` on the first module ID read. One automatic retry per port returned complete identification data. Both GPIO values changed from `0x9C` to `0x99`, with `LPMode=0` on both modules.
 
-**The first optical check after power-up showed substantial FEC correction in one direction.** Neither idle capture before the power cycle showed any increase in corrected codewords. Full counters are pending, so there is no conclusion yet about uncorrectable codewords or frame loss.
+### First idle capture after the cold boot · 60.004 seconds
+
+Both ports showed lock in all 61 samples. The QSFP2 receiver recorded corrections in every one of the 60 one-second intervals. Neither idle capture before the power cycle showed any corrections.
+
+| Counter delta | QSFP1 → QSFP2 | QSFP2 → QSFP1 |
+|---|---:|---:|
+| Corrected codewords | 572,434,040 | 0 |
+| Uncorrectable codewords | 0 | 0 |
+| Symbol errors | 680,616,022 | 0 |
+
+FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This fraction counts codewords and cannot be interpreted as a bit error rate (BER). No test frames were sent, so this capture gives no packet loss measurement.
+
+All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver. An independent repeat is underway. The counters identify the affected channel but do not isolate a faulty component.
 
 ## Next steps
 
