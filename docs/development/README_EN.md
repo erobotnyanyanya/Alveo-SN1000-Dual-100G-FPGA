@@ -270,6 +270,23 @@ VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A
 
 **Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** Neither capture used test traffic. These measurements do not distinguish a module fault from a cable or receiver fault.
 
+### Comparing the two D8S2 startup traces
+
+The host stayed up for the first FPGA reload. The second trace came from a full power cycle. All 71 requests to the board controller matched byte for byte. After excluding the unsolicited startup message, only four of the 71 replies differed, all in temperature or voltage readings.
+
+I used the known wait intervals to unwrap the GPR2 timestamps. The table gives the time of each request to leave low-power mode relative to the first command.
+
+| D8S2 startup | QSFP2 | QSFP1 |
+|---|---:|---:|
+| FPGA reload with host running | 8.285 s | 19.642 s |
+| Full power cycle | 8.286 s | 19.650 s |
+
+The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The traces tell us neither how long power had been present before the first command nor when each module became ready.
+
+CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
+
+For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from both D8S2 idle captures.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

@@ -44,6 +44,23 @@ QSFP2 共收到 1,171,990,227 个码字，其中 **48.84% 经过 FEC 纠正**。
 
 **自动启动、双端点枚举和退出低功耗通过，光路质量未通过。** 两轮都没发测试流量。现有记录还分不清问题出在模块、线缆还是接收器。
 
+### 两次启动发给板管的 71 条命令逐字节相同
+
+我把主机上两次 D8S2 的 GPR2 启动记录对了一遍。发给板管的 71 条请求逐字节相同。去掉开头板管主动发来的消息，余下 71 条回包中只有 4 条不同，差别都在温度和电压读数上。
+
+以第一条命令为零点，结合已知的等待时间还原 GPR2 计时字段的回绕，得到两口发出退出低功耗请求的时刻。
+
+| D8S2 启动方式 | QSFP2 | QSFP1 |
+|---|---:|---:|
+| 主机运行中，只重载 FPGA | 8.285 秒 | 19.642 秒 |
+| 整机断电再开机 | 8.286 秒 | 19.650 秒 |
+
+两次发命令的时刻只差 1 ms 和 8 ms。但第一条命令之前，板卡和光模块已经上电多久，表里看不出来。发出请求也不代表模块当时就准备好了。
+
+这版 CMAC 启动时没等两只模块都就绪。只要接收端仍保持对齐，IP 就不会单凭纠错计数高而重启接收器。两次启动时模块的初始温度也有差别。启动顺序、接收端自适应和初温是否影响 CH1，还得分别做对照，目前没有确定根因。
+
+另查了原 D8 在独立底板上的[一小时烤机记录](../d8/results/endurance_verified.txt)。每方向 55 亿帧，FEC 已纠正和不可纠正码字都为零。那次用的是另一版设计和底板，不能拿它和这两次 D8S2 空闲观测直接比较来判断故障原因。
+
 ### 断电前的 FPGA 单独重载
 
 **D8S2 已从 Flash 加载。** SmartLynq 只触发了一次 FPGA 重载。随后连续读了三次，每次都是 `DONE=1`、`EOS=1`、`USERCODE=0x44385332`。VCCINT 为 0.847–0.850 V。主机没重启，系统日志未见异常。
@@ -105,7 +122,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–27 结果 |
+| 检查 | 阶段 2–28 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -153,7 +170,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 27 · Repeat capture confirms persistent errors on QSFP2 RX CH1**
+**Stage 28 · Startup requests matched across boots despite different RX CH1 error counts**
 
 After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
 
@@ -193,6 +210,23 @@ Both receivers showed lock in 61/61 samples per window. In each run the correcte
 VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
 
 **Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** Neither capture used test traffic. These measurements do not distinguish a module fault from a cable or receiver fault.
+
+### Comparing the two D8S2 startup traces
+
+The host stayed up for the first FPGA reload. The second trace came from a full power cycle. All 71 requests to the board controller matched byte for byte. After excluding the unsolicited startup message, only four of the 71 replies differed, all in temperature or voltage readings.
+
+I used the known wait intervals to unwrap the GPR2 timestamps. The table gives the time of each request to leave low-power mode relative to the first command.
+
+| D8S2 startup | QSFP2 | QSFP1 |
+|---|---:|---:|
+| FPGA reload with host running | 8.285 s | 19.642 s |
+| Full power cycle | 8.286 s | 19.650 s |
+
+The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The traces tell us neither how long power had been present before the first command nor when each module became ready.
+
+CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
+
+For comparison, the original [D8 endurance run](../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from both D8S2 idle captures.
 
 **Before the power cycle · Both ports passed two independent idle link checks after a single FPGA reload.**
 
