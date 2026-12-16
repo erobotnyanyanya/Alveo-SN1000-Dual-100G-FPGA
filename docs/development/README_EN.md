@@ -456,6 +456,14 @@ With the table entries restored, the read-only UMDF driver (0.8.4.0) sampled 95 
 
 The CPU model posted 256 receive descriptors per endpoint, sent one simulated frame each way and checked that shutdown waited for both queues to drain. All 76 checks passed across 46 EQDMA scenarios. On the card, the driver has yet to program DMA addresses or queue contexts or ring a doorbell. Host DMA and throughput tests are still ahead.
 
+### D8S4 · Running the Windows frame tests against the RTL
+
+XSim ran both packet adapters on asynchronous clocks, with a link model connecting their CMAC interfaces. The same Windows C code generated the test frames and checked the returned frames and completions. Each direction carried 255 frames of 64 bytes each. All 510 frames and 510 completions matched, and the checker rejected all 1,530 malformed samples.
+
+The testbench staggered the two marker responses during queue shutdown. In the test vectors, each port used marker ID 256 after its 255 data frames. The QDMA cores, optical link, completion color bits and QSTS responses were all modeled.
+
+The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. It remains unsigned and uninstalled. D8S4 is still in place and route. No DMA transfers have run on the card.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
