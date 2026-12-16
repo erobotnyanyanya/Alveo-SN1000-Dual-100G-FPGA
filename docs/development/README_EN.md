@@ -358,7 +358,13 @@ All 371 paths flagged by TIMING-16 matched individual paths in the independent t
 | Host 1 | +0.310 ns |
 | Onboard | +0.191 ns |
 
-Local bitstream and LTX export has started. The board still runs D8S2.
+### D8S3 build and image verification
+
+The bitstream, LTX probes and SPI x4 MCS file passed both the packaging checks and an independent verification pass. The configuration payload extracted from the MCS matched the bitstream payload byte for byte.
+
+The D8S3 candidate and D8S2 recovery image were assembled locally from an existing 40 MiB D8S2 readback. Verification covered both images through the end of the last sector. No flash writes or reboots took place.
+
+The next test starts with a full power cycle and a D8S3 boot from flash. The two 60-second idle windows bracket the QSFP2 RX restart request. Each has its own counter baseline. A separate 300-second live readout will track CH1 symbol errors and corrected FEC codewords afterwards. On D8S2 the correction rate fell even without a reset, so a lower rate in the second window alone would tell us little.
 
 ### Reading the reset count
 
