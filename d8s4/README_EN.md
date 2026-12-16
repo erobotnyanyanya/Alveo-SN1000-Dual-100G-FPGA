@@ -48,7 +48,9 @@ The [KMDF 0.9.6.3 offline regression](../docs/development/README_EN.md#d8s4-stag
 
 The [KMDF 0.9.6.4 candidate](../docs/development/README_EN.md#d8s4-rx-writeback) passed offline tests with revised RX writeback and final-entry checks.
 
-[KMDF 0.9.6.4](../docs/development/README_EN.md#d8s4-writeback-board) transferred 255 frames of 64 bytes in each direction over two Gen3 x8 links. All 510 payloads matched. Both CQ ACK and STOP marker checks passed. RX W1 remained at `0x300` on both endpoints. Queue drain and sustained throughput remain unverified. The 0.9.6.5 prefetch comparison has only run offline.
+[KMDF 0.9.6.5](../docs/development/README_EN.md#d8s4-prefetch-board) verified 255 frames of 64 bytes in each direction over two Gen3 x8 links. Both endpoints passed CQ ACK and STOP. Disabling low-latency prefetch aligned the fetch counts, but RX W1 still read `0x300`. DMA buffers on both endpoints remain allocated pending drain verification. Sustained throughput is untested.
+
+0.9.6.6 has passed offline model tests only.
 
 Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 

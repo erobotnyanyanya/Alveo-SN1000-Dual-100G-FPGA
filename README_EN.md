@@ -75,7 +75,7 @@ For the QSFP2 RX restart experiment, use the [D8S3 build](d8s3/README_EN.md#buil
 
 [D8S4 queue drain tests](d8s4/README_EN.md) include the RTL for both endpoints, XSim testbenches and a bitstream build. With KMDF 0.9.5, [hardware DMA transferred one 64-byte frame each way](docs/development/README_EN.md#d8s4-first-dma). Both payloads matched, but a PORT0 context check failed before ACK.
 
-[KMDF 0.9.6.4](docs/development/README_EN.md#d8s4-writeback-board) transferred 255 frames of 64 bytes in each direction over two Gen3 x8 links. All 510 payloads matched. Both CQ ACK and STOP marker checks passed. RX W1 remained at `0x300` on both endpoints. Queue drain and sustained throughput remain unverified.
+[KMDF 0.9.6.5](docs/development/README_EN.md#d8s4-prefetch-board) verified 255 frames of 64 bytes in each direction over two Gen3 x8 links. Both endpoints passed CQ ACK and STOP. Disabling low-latency prefetch aligned the fetch counts, but RX W1 still read `0x300`. DMA buffers on both endpoints remain allocated pending drain verification. Sustained throughput is untested.
 
 I used Windows 11, Vivado 2026.2, Python 3.10+ and Git. Install device support for `xcu26-vsva1365-2L-e`, including QDMA 5.1 and CMAC UltraScale+ 3.1. Run the commands below in PowerShell with Vivado and Python on `PATH`. No card is required.
 

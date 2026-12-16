@@ -570,9 +570,17 @@ The card ran D8S4 with two Gen3 x8 links. Each direction carried one batch of 25
 
 RX hardware context W1 still read `0x300` on both endpoints. The driver retained both mappings. Safe queue drain remains unconfirmed and sustained throughput has yet to be measured.
 
-### KMDF 0.9.6.5 · Changing one prefetch setting
+<a id="d8s4-prefetch-board"></a>
 
-The next comparison disables low-latency prefetch per queue and leaves the other settings unchanged. The offline build and regression tests passed. This version has not run on hardware.
+### KMDF 0.9.6.5 · Matching fetch counts, unchanged RX status
+
+Disabling low-latency prefetch per queue brought three readings into line. Credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 / 255 / 255`. The final RX hardware context W1 still read `0x300`. The driver kept the DMA buffers for both endpoints.
+
+D8S4 ran over two Gen3 x8 links. Each direction carried 255 frames of 64 bytes. All 510 frames matched, both endpoints passed CQ ACK and STOP, and FEC error counters showed no increase. Matching fetch counts alone could not establish that the queues had drained.
+
+### KMDF 0.9.6.6 · Tracking RX state through invalidation
+
+The next build follows the PG302 invalidation order and records RX state at each iteration. A conditional read-only check adds one second of observation. The offline build and model tests passed. Hardware testing, safe driver replacement without a reboot and sustained throughput measurements are still pending.
 
 ## Next steps
 
