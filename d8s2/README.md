@@ -11,7 +11,7 @@
 
 实卡发了 71 次请求，包含 4 次掩码写入。两口首次读模块 ID 时板管各返回一次 `0x05`，固件各重读一次成功，没有重复写入。
 
-### FPGA 重载后，双口空闲链路检查通过
+### 首轮空闲观测 · 60 秒
 
 | 光口 | 60 秒内锁定采样 | FEC 码字增量 | 纠正 / 不可纠正增量 | 四路符号错误增量 |
 |---|---:|---:|---:|---:|
@@ -21,6 +21,21 @@
 PCIe 链路指示采了 8 次，每次两个端点都显示连接正常，主机没有新增 WHEA 事件。主机没重启，整机冷启动、Windows 重新枚举和两路协商速率、宽度还要另测。
 
 这 60 秒没发测试帧，只看空闲链路。之前的[一小时满载记录](../d8/results/endurance_verified.txt)来自 D8，D8S2 的吞吐还没测。
+
+### 第二轮空闲观测 · 300 秒
+
+同一次 FPGA 启动，第一轮看了 60 秒，随后另开一个 300 秒的观测窗口。中间没复位，也没写入新参数。两次读出的启动记录逐字节一致。两个窗口分别统计。
+
+| 光口 | 300 秒内锁定采样 | FEC 码字增量 | 纠正 / 不可纠正增量 | 四路符号错误增量 |
+|---|---:|---:|---:|---:|
+| QSFP2 | 301/301 | 5,859,591,389 | 0 / 0 | 各 0 |
+| QSFP1 | 301/301 | 5,859,454,483 | 0 / 0 | 各 0 |
+
+这次两口的 32 位码字计数器都回绕了两次。直接拿末次读数减首次读数会漏计。复核时每秒算一次增量，遇到回绕就按 2³² 取模，再把 300 个间隔的增量加起来。
+
+两路 PCIe 的链路指示各查了 32 次，次次都显示已连接。VCCINT 为 0.847–0.850 V，片上温度为 49.6–57.0 °C。主机没重启，没有新增 WHEA 事件。测完已退出 JTAG 会话。
+
+这轮也没发测试帧，D8S2 吞吐还没测。整机冷启动、Windows 重新枚举和两路 PCIe 协商速率、宽度留到下次开机核对。
 
 **写入和独立读回。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
 
@@ -47,7 +62,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–22 结果 |
+| 检查 | 阶段 2–23 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -95,7 +110,9 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 22 · Both ports passed the 60-second idle link check after the FPGA reload.**
+**Stage 23 · Both ports passed two independent idle link checks after a single FPGA reload.**
+
+### First capture · 60 seconds
 
 | Port | Locked samples in 60 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
 |---|---:|---:|---:|---:|
@@ -105,6 +122,23 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 Both PCIe link indicators were up in all eight samples. Windows logged no new WHEA events. The host stayed running. Cold boot, Windows re-enumeration and negotiated link speeds and widths still need separate checks.
 
 No test frames were sent. The [one-hour line-rate run](../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
+
+### Second capture · 300 seconds
+
+The FPGA stayed on the same boot for two separate idle captures, first 60 seconds and later 300 seconds. There was no reset or parameter write between captures. The startup records matched byte for byte.
+
+| Port | Locked samples in 300 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
+|---|---:|---:|---:|---:|
+| QSFP2 | 301/301 | 5,859,591,389 | 0 / 0 | 0 on all four |
+| QSFP1 | 301/301 | 5,859,454,483 | 0 / 0 | 0 on all four |
+
+Both 32-bit codeword counters wrapped twice during the longer capture. To verify the totals, I calculated the difference between consecutive one-second samples modulo 2³² and summed all 300 deltas.
+
+Both PCIe links reported up in all 32 checks. VCCINT ranged from 0.847 to 0.850 V and die temperature from 49.6 to 57.0 °C. The host stayed up with no new WHEA events. The JTAG session is closed.
+
+No test frames were sent in either window. D8S2 throughput remains unmeasured. A cold boot, Windows re-enumeration and negotiated PCIe speeds and widths still need separate checks.
+
+### Module initialization
 
 **GPR2 readback.** Both FTLC9559REPM modules went from `0x9C` to `0x99`. Both reported `ModSelL=0` and `LPMode=0`, with power enabled and reset released.
 

@@ -214,6 +214,21 @@ Both PCIe link indicators were up in all eight samples. Windows logged no new WH
 
 No test frames were sent. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput remains unmeasured.
 
+## 16 December · Two counter wraps in a five-minute idle capture
+
+The FPGA stayed on the same boot for two separate idle captures, first 60 seconds and later 300 seconds. There was no reset or parameter write between captures. The startup records matched byte for byte.
+
+| Port | Locked samples in 300 s | FEC codeword delta | Corrected / uncorrectable delta | Symbol errors per lane |
+|---|---:|---:|---:|---:|
+| QSFP2 | 301/301 | 5,859,591,389 | 0 / 0 | 0 on all four |
+| QSFP1 | 301/301 | 5,859,454,483 | 0 / 0 | 0 on all four |
+
+Both 32-bit codeword counters wrapped twice during the longer capture. To verify the totals, I calculated the difference between consecutive one-second samples modulo 2³² and summed all 300 deltas.
+
+Both PCIe links reported up in all 32 checks. VCCINT ranged from 0.847 to 0.850 V and die temperature from 49.6 to 57.0 °C. The host stayed up with no new WHEA events. The JTAG session is closed.
+
+No test frames were sent in either window. D8S2 throughput remains unmeasured. A cold boot, Windows re-enumeration and negotiated PCIe speeds and widths still need separate checks.
+
 ## Next steps
 
 Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
