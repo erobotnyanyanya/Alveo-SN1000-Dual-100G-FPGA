@@ -448,7 +448,7 @@ The test submitted no queue work, transferred no data to or from host memory and
 
 The new shutdown sequence sends a 64-byte marker in one beat and checks both completion (CMPT) and queue status (QSTS) before declaring the queue stopped.
 
-XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Both C2H marker controllers passed simulation. D8S4 is through synthesis and in place and route. The card still runs D8S3.
+XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Both C2H marker controllers passed simulation. D8S4 passed synthesis while the card continued to run D8S3.
 
 ### First-frame replay with EQDMA register values from the card
 
@@ -462,15 +462,32 @@ XSim ran both packet adapters on asynchronous clocks, with a link model connecti
 
 The testbench staggered the two marker responses during queue shutdown. In the test vectors, each port used marker ID 256 after its 255 data frames. The QDMA cores, optical link, completion color bits and QSTS responses were all modeled.
 
-The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. It remains unsigned and uninstalled. D8S4 is still in place and route. No DMA transfers have run on the card.
+The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. It remains unsigned and uninstalled. No DMA transfers have run on the card.
 
 ### D8S4 · Per-port drain logic and the EQDMA completion context
 
-After `link_design` completed, the pre-optimization netlist showed a separate C2H drain controller for each port and a PF0 on each host endpoint. Final routing and timing checks are still pending. The FPGA has not been reconfigured and flash is unchanged.
+After `link_design` completed, the pre-optimization netlist showed a separate C2H drain controller for each port and a PF0 on each host endpoint. This check required no FPGA reconfiguration or flash write.
 
 A new EQDMA 5 model variant follows the Xilinx Linux receive queue implementation for the completion context direction bit (`CMPT W4[18]`) while retaining polling on Windows. When the model dropped the bit on readback, neither endpoint rang its doorbell. The standalone encoder passed 24 CPU test vectors, and all 76 integration replays passed.
 
 This combination still needs a host DMA test on the card. The replay provides no evidence linking the direction bit to the earlier Windows crash.
+
+<a id="d8s4-route"></a>
+
+### D8S4 · One picosecond of hold slack after routing
+
+The router reported 512,851 routed nets. Reopening the checkpoint for an independent check showed zero routing errors. Across the full design, WNS was **+0.019 ns**, WHS **+0.001 ns** and worst pulse width slack **0.000 ns**.
+
+The two new drain controllers had considerably more hold margin. Each uses 43 flip-flops clocked by its own endpoint’s 250 MHz stream clock.
+
+| Drain controller | Worst setup slack | Worst hold slack |
+|---|---:|---:|
+| First | +0.352 ns | +0.059 ns |
+| Second | +0.236 ns | +0.056 ns |
+
+Three warnings flagged incomplete placement references for global clocks. All 70 final clock definitions matched D8S3 and all 10,579 clock net records showed `ROUTED`. The same 18 destinations still carry critical CDC findings. The RX reset request still reaches only QSFP2. All 247 snapshot paths met timing.
+
+Independent QDMA path checks and local export are in progress. D8S4 has yet to run on the card. Host memory DMA remains untested.
 
 ## Next steps
 

@@ -24,7 +24,9 @@ QDMA 收下这一拍时，包序号和 marker 标志一起写入完成项 FIFO�
 
 主机回收队列前，仍要检查 QDMA 队列错误状态和写回环的归属。
 
-实验工程已完成综合和 `link_design`，优化前网表里能看到两套控制器和两个 PF0。最终布线、时序和实卡 DMA 结果待测。上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
+实验工程已完成布线。[重开检查点复核](../docs/development/#d8s4-route)，全设计建立余量为 19 ps，保持余量只有 1 ps。原有的 18 个 Critical CDC 目标仍在，QDMA 路径还在逐条复核。D8S4 尚未上板，主机 DMA 待测。
+
+上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
 ## 编译
 

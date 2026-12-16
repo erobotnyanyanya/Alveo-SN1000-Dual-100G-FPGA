@@ -24,7 +24,9 @@ Backpressure can delay a transfer. A single watchdog spans all four busy states,
 
 Host software still needs to check queue errors and writeback ownership before reclaiming the queue.
 
-The lab build passed synthesis and `link_design`. The pre-optimization netlist contains both PF0s and both marker controllers. Final routing, timing sign-off and host DMA tests are pending. Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
+[Reopening the routed lab build](../docs/development/README_EN.md#d8s4-route) confirmed +0.019 ns setup slack and just +0.001 ns hold slack across the design. The 18 existing critical CDC destinations remain. QDMA path review is in progress. D8S4 has yet to run on the card. Host DMA remains untested.
+
+Before testing a board, [check VCCINT](../docs/bring-up/README_EN.md) for a stable 0.85 V supply.
 
 ## Build
 
