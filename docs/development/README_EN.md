@@ -376,64 +376,56 @@ To verify bounded MMIO writes across both `BAR0` apertures without starting queu
 
 An independent 58-word sweep per endpoint afterwards confirmed all **116 words matched their pre-test values**, with both links holding at Gen3 x8 and zero WHEA events logged. These tests exercised register MMIO only—no descriptors were posted and no host-memory DMA occurred—while offline KMDF static checks and a WDF dry-run driver package were prepared locally for the next stage. The package was not installed. No traffic was sent, the host stayed up and flash was untouched.
 
-### D8S4 · Queue shutdown
+## D8S4 ·Why the last C2H beat can’t tell us when to stop
 
-The new shutdown sequence sends a 64-byte marker in one beat and checks both completion (CMPT) and queue status (QSTS) before declaring the queue stopped.
+QDMA can accept the last C2H beat with `TLAST` asserted while holding `TREADY` low on the completion (`CMPT`) stream. The two streams have independent flow control. Tearing down the receive queue as soon as the payload interface goes idle risks stranding that trailing completion.
 
-XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Both C2H marker controllers passed simulation. D8S4 passed synthesis while the card continued to run D8S3.
+Each [D8S4 (P13) endpoint](../../d8s4/README_EN.md) has its own `PF0` and `QID 0`. On `STOP`, the endpoint lets in-flight packets finish, injects a single-beat, 64-byte (512-bit) internal marker into the local QDMA C2H stream, and holds off completion until both the local marker `CMPT` handshake and a matching `opcode=0` reply on `QSTS` have been observed. Software still has to check queue state before reclaiming buffers.
 
-### First-frame replay with EQDMA register values from the card
+Although `QSTS` can arrive on the exact clock cycle the marker completion handshakes, software does not see `STOP` complete on that cycle—the endpoint still drops its datapath enable, waits out a quiet counter, and synchronizes the status back into the 125 MHz `BAR2` register domain.
 
-With the table entries restored, the read-only UMDF driver (0.8.4.0) sampled 95 EQDMA registers per endpoint. Every value matched across the two endpoints. Windows reported no PnP errors.
+One watchdog covers marker injection, payload acceptance, completion acceptance and the wait for `QSTS`. Changing states does not restart the timer. The controller ignores other opcodes. It latches a fault on timeout or on an early, duplicate or mismatched `opcode=0` reply.
 
-The CPU model posted 256 receive descriptors per endpoint, sent one simulated frame each way and checked that shutdown waited for both queues to drain. All 76 checks passed across 46 EQDMA scenarios. On the card, the driver has yet to program DMA addresses or queue contexts or ring a doorbell. Host DMA and throughput tests are still ahead.
+Both endpoint datapaths and both C2H marker controllers passed XSim tests under backpressure, bad replies, watchdog timeouts, and packet-ID wraparound while the physical card continued running `D8S3`.
 
-### D8S4 · Running the Windows frame tests against the RTL
+### CPU first-frame replays from card defaults and asynchronous RTL co-simulation
 
-XSim ran both packet adapters on asynchronous clocks, with a link model connecting their CMAC interfaces. The same Windows C code generated the test frames and checked the returned frames and completions. Each direction carried 255 frames of 64 bytes each. All 510 frames and 510 completions matched, and the checker rejected all 1,530 malformed samples.
+Once the `BAR0` write-restore check wrapped up on `D8S3`, read-only UMDF driver `0.8.4.0` sampled `95` initial EQDMA register values from each endpoint. The two sets matched word for word with clean Windows PnP status. Feeding those live hardware defaults into the CPU behavioral model, I posted `256` receive descriptors per endpoint, simulated one bidirectional frame exchange, and verified that shutdown waited for both queues to drain—passing all `76` checks across `46` EQDMA scenarios without programming DMA addresses, writing queue contexts, or ringing doorbells on the card.
 
-The testbench staggered the two marker responses during queue shutdown. In the test vectors, each port used marker ID 256 after its 255 data frames. The QDMA cores, optical link, completion color bits and QSTS responses were all modeled.
+XSim ran both packet adapters on independent asynchronous clocks, cross-connecting their CMAC interfaces through a link model while the lab's Windows C codec generated test frames and verified peer payloads and raw completions. Each direction carried `255` 64-byte frames (`510` frames and `510` completions total), matching every transfer and rejecting all `1,530` injected malformed samples.
 
-The KMDF 0.9.4 dry run covered allocation, descriptor handling and cleanup. The package built offline and passed the API and INF checks along with 1,280 CPU tests. That test ran without installing the package or issuing DMA transfers on the card.
+At queue shutdown, both endpoints injected marker `ID 256` right after frame `255`, and the testbench deliberately staggered the two `QSTS` replies to verify that one endpoint stayed pending while its peer stopped cleanly. The testbench modeled QDMA, the optical link, completion color bits and `QSTS`. Those results came from the Windows C harness. The [public testbench](../../d8s4/sim/wire.sv) uses Python to generate and check vectors.
 
-### D8S4 · Per-port drain logic and the EQDMA completion context
+In parallel, the `KMDF 0.9.4` driver package passed offline builds, API/INF static checks, and `1,280` CPU unit tests covering buffer allocation, descriptor ring handling, and teardown.
 
-After `link_design` completed, the pre-optimization netlist showed a separate C2H drain controller for each port and a PF0 on each host endpoint. This check required no FPGA reconfiguration or flash write.
+### Pre-opt netlist audit and offline EQDMA `CMPT W4[18]` checks
 
-A new EQDMA 5 model variant follows the Xilinx Linux receive queue implementation for the completion context direction bit (`CMPT W4[18]`) while retaining polling on Windows. When the model dropped the bit on readback, neither endpoint rang its doorbell. The standalone encoder passed 24 CPU test vectors, and all 76 integration replays passed.
+After `link_design` I checked the pre-optimization netlist and found two separate C2H drain controllers—one per optical port—alongside an independent `PF0` on each host endpoint.
 
-This combination still needs a host DMA test on the card. The replay provides no evidence linking the direction bit to the earlier Windows crash.
+I added an EQDMA 5 configuration branch that sets the completion-context direction bit (`CMPT W4[18]`) following Xilinx's Linux RX queue setup while retaining polling under Windows. When simulated context readback deliberately dropped that bit, the doorbell guard kept both endpoints from ringing their doorbells. The standalone context encoder passed `24` CPU test vectors and all `76` integration replays passed. Whether that context layout behaves identically under real host DMA still required an on-card run, and the offline replay provides no evidence tying `CMPT W4[18]` to earlier Windows crashes.
 
 <a id="d8s4-route"></a>
 
-### D8S4 · One picosecond of hold slack after routing
+### D8S4 · Post-route checkpoint audit: 1 ps design-wide hold slack and local controller margins
 
-The router reported 512,851 routed nets. Reopening the checkpoint for an independent check showed zero routing errors. Across the full design, WNS was **+0.019 ns**, WHS **+0.001 ns** and worst pulse width slack **0.000 ns**.
+Vivado routed `512,851` nets across the design. Reopening the routed checkpoint in an independent verification pass confirmed zero routing errors, design-wide `WNS` of **+0.019 ns**, `WHS` of **+0.001 ns**, and worst pulse-width slack (`WPWS`) of **0.000 ns**.
 
-The two new drain controllers had considerably more hold margin. Each uses 43 flip-flops clocked by its own endpoint’s 250 MHz stream clock.
+Examined in isolation, the two new C2H drain controllers—each built from `43` flip-flops clocked on its local endpoint's 250 MHz stream domain—had comfortable internal setup and hold margins:
 
 | Drain controller | Worst setup slack | Worst hold slack |
 |---|---:|---:|
 | First | +0.352 ns | +0.059 ns |
 | Second | +0.236 ns | +0.056 ns |
 
-Three warnings flagged incomplete placement references for global clocks. All 70 final clock definitions matched D8S3 and all 10,579 clock net records showed `ROUTED`. The same 18 destinations still carry critical CDC findings. The RX reset request still reaches only QSFP2. All 247 snapshot paths met timing.
+Although Vivado noted three incomplete placement references on global clocks, auditing the final checkpoint verified that all `70` clock definitions matched `D8S3` and all `10,579` clock-net entries reported `ROUTED`. Critical CDC findings stayed confined to the same `18` historical destinations with zero additions. The GTM RX restart pulse still fanned out exclusively to `QSFP2`, and all `247` cross-clock snapshot paths met timing. An independent pin-to-pin recheck of all `371` QDMA methodology paths passed as well, with `+0.191 ns` minimum setup slack inside that QDMA subset (full-design WNS remained `+0.019 ns`).
 
-### D8S4 · QDMA timing review and bitstream verification
-
-All 371 QDMA paths passed the independent check. The minimum slack within that set was +0.191 ns. Worst setup slack across the full design remained +0.019 ns.
-
-The offline build finished with verified BIT, LTX and SPI x4 MCS files. All 37,140,884 bytes of configuration data extracted from the MCS matched the BIT payload. The D8S3 rollback files remain local.
+The offline build then exported verified `.bit`, `.ltx`, and `SPI x4` `.mcs` artifacts: all `37,140,884` bytes of configuration payload extracted from the `.mcs` file matched the `.bit` payload byte for byte, with full-sector `D8S3` rollback files staged locally.
 
 <a id="d8s4-preflight"></a>
 
-### A one-minute idle baseline before the D8S4 upgrade
+### A minute at idle before replacing D8S3
 
-With D8S3 still on the card, both PCIe links negotiated Gen3 x8. Windows used the read-only 0.8.4.0 driver for register capture. Both optical receivers stayed locked for 60 seconds with no test frames sent. Neither port recorded any new corrected or uncorrectable FEC codewords or symbol errors on any lane.
-
-The read-only UMDF 0.8.5 candidate for D8S4 built successfully and passed offline fault injection tests. Its read set covers 95 BAR0 entries and 45 BAR2 entries per endpoint. The KMDF 0.9.4 candidate only exercises buffer management. Neither candidate has been installed. Host memory DMA remains untested.
-
-Offline checks passed for both the D8S4 flash sectors and the D8S3 recovery package.
+Before touching flash, I logged a one-minute idle baseline with `D8S3` still active on the card: both PCIe links were up at Gen3 x8 under the read-only `0.8.4.0` driver, and both optical ports held lock for `60 seconds` with zero new corrected or uncorrectable FEC codewords and zero symbol errors on any lane (no test traffic sent). Offline builds and fault-injection tests also passed for the `UMDF 0.8.5` read-only driver candidate (`95` `BAR0` words and `45` `BAR2` words per endpoint), along with offline checks on the `D8S4` flash sectors and `D8S3` recovery image.
 
 <a id="d8s4-flash"></a>
 
@@ -443,7 +435,7 @@ Before programming, the first 40 MiB matched the previous D8S3 post-write readba
 
 The SPI x4 update covered the first 567 sectors of 64 KiB each. The 37,140,884-byte configuration payload left 18,028 bytes at the end of the last sector, which retained their original contents. After Vivado reported a successful Program/Verify, an independent 40 MiB readback matched the expected contents byte for byte. All 4,802,156 bytes following the payload in that range were unchanged, including the tail of the last sector.
 
-The host stayed up throughout programming and logged no new WHEA events. The programming session is closed.
+The host stayed up throughout programming and logged no new WHEA events. I closed the programming session after readback.
 
 <a id="d8s4-boot"></a>
 
@@ -461,7 +453,7 @@ Both modules were detected with `LPMode=0`. Each receiver held lock on all 61 sa
 
 After saving a local copy of 0.8.4, I installed the read-only UMDF 0.8.5.0 diagnostic driver on both `10EE:9048` endpoints. Each PF0 had its own Gen3 x8 link and Windows reported problem code 0 for both. No WHEA events or crashes occurred during installation. The earlier `0x50` crash predates the driver change and remains unexplained.
 
-Windows captured two snapshots 8.390 seconds apart. All 95 BAR0 entries per endpoint matched the initial values measured on D8S3. Both 45-entry BAR2 records passed validation. Each endpoint returned the D8S4 identifier `0x44385334` at `BAR2 + 0x5038`. Both ports reported CMAC flags `0xF183` and lane map `0xD8`.
+The next two snapshots covered a separate 8.390-second interval. All 95 BAR0 entries per endpoint matched the initial values measured on D8S3. Both 45-entry BAR2 records passed validation. Each endpoint returned the D8S4 identifier `0x44385334` at `BAR2 + 0x5038`. Both ports reported CMAC flags `0xF183` and lane map `0xD8`.
 
 | Port | Codewords | Corrected / uncorrectable codewords | FCS errors | Symbol errors per lane |
 |---|---:|---:|---:|---:|
@@ -482,7 +474,7 @@ On the next D8S4 boot, both PCIe links negotiated Gen3 x8. Each optical receiver
 
 KMDF 0.9.4 loaded on both endpoints with Windows problem code 0. Each endpoint allocated 1,064,960 bytes of WDF common buffer space with 257 descriptor ring entries, 385 completion ring entries and 256 RX buffer rows. The driver performed 623 reads per endpoint against the 95-entry register baseline.
 
-The CPU copied one 64-byte frame from each endpoint’s TX buffer to the other’s RX buffer. Both payloads matched, and the driver released the resources in reverse allocation order. The hardware never received the buffer addresses. FPGA DMA stayed disabled and host throughput remains unmeasured.
+The CPU copied one 64-byte frame from each endpoint’s TX buffer to the other’s RX buffer. Both payloads matched, and the driver released the resources in reverse allocation order. The hardware never received the buffer addresses. FPGA DMA stayed disabled for this test.
 
 <a id="d8s4-first-dma"></a>
 
@@ -492,7 +484,7 @@ With KMDF 0.9.5, both endpoints negotiated Gen3 x8 and Windows reported problem 
 
 Both endpoints reported `H2C CIDX=1` and `C2H CQ PIDX=1`. TX, RX and good frame counts each advanced by one on both ports. Neither port recorded new corrected or uncorrectable FEC codewords, FCS errors or symbol errors.
 
-**Both frames passed verification, but the full test failed.** The pre-ACK check on PORT0 found a mismatch in completion context word W4. The actual value was not captured, so the differing bits are unknown. The test stopped before completing the ACK, marker drain or cleanup. Both mappings were retained. No further work was submitted or retried.
+**Both frames passed verification, but the full test failed.** The pre-ACK check on PORT0 found a mismatch in completion context word W4. The driver did not log the actual value. There is no way to tell which bits differed or to attribute the mismatch to `W4[18]` or the earlier crash. The test stopped before completing the ACK, marker drain or cleanup. Both mappings were retained. No further work was submitted or retried.
 
 <a id="d8s4-idle-recheck"></a>
 
