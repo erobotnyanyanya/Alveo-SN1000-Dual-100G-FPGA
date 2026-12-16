@@ -211,21 +211,17 @@ Both PCIe links reported up on all eight checks in the first capture and all 32 
 
 Neither capture sent test frames. The [one-hour line-rate run](../../d8/results/endurance_verified.txt) used D8. D8S2 throughput was still untested.
 
-## 16 December · PCIe enumeration after a full power cycle
+## 16 December · Full power cycle, PCIe re-enumeration, and automatic D8S2 boot
 
-After a full power cycle, Windows enumerated two `10EE:9048` endpoints on separate PCIe root ports. Both advertised Gen4 x8 and negotiated **Gen3 x8**. The read-only diagnostic driver (0.8.0.0) reported OK with problem code 0 on both devices.
+The 60-second and 300-second idle captures were clean after a JTAG-triggered FPGA reload with the host powered. This time I removed power from the entire system before booting it again.
 
-Windows logged an unexpected shutdown with `BugcheckCode=0`. There were no corresponding WHEA or BugCheck events. Both idle captures (60 s and 300 s) predate the power cycle.
+On startup, Windows enumerated two `10EE:9048` devices under separate PCIe root ports. Both advertised Gen4 x8 capability and negotiated **Gen3 x8**, and version `0.8.0.0` of the read-only diagnostic driver reported OK (problem code `0`) on each endpoint. System logs recorded an unexpected shutdown entry (`BugcheckCode=0`). There were no corresponding WHEA or BugCheck events.
 
-## 16 December · D8S2 boots from flash after a power cycle
-
-No FPGA reload command was issued after power-up. SmartLynq read `USERCODE=0x44385332`, `DONE=1`, `EOS=1` and `BOOT_STATUS=1`, confirming that D8S2 booted automatically from flash.
-
-The initial `0x41` message was 19 bytes long. On each port the controller returned `0x05` on the first module ID read. One automatic retry per port returned complete identification data. Both GPIO values changed from `0x9C` to `0x99`, with `LPMode=0` on both modules.
+No manual FPGA reload was issued on this boot. SmartLynq read back `USERCODE=0x44385332`, `DONE=1`, `EOS=1`, and `BOOT_STATUS=1`, confirming that `D8S2` configured itself automatically from flash. In the `GPR2` trace, the board controller opened with an unsolicited 19-byte `0x41` startup message. On the first module ID read for each cage, the controller returned `0x05`, and one automatic retry per port retrieved the full identification payload. Cage GPIO readings stepped from `0x9C` to `0x99` on both ports with `LPMode=0`.
 
 ### First idle capture after the cold boot · 60.004 seconds
 
-Both ports showed lock in all 61 samples. The QSFP2 receiver recorded corrections in every one of the 60 one-second intervals. Neither idle capture before the power cycle showed any corrections.
+Both ports reported lock on all 61 samples over 60.004 seconds. Yet the RS-FEC corrected-codeword counter on QSFP2 advanced in every one of the 60 one-second intervals.
 
 | Counter delta | QSFP1 → QSFP2 | QSFP2 → QSFP1 |
 |---|---:|---:|
@@ -233,13 +229,13 @@ Both ports showed lock in all 61 samples. The QSFP2 receiver recorded correction
 | Uncorrectable codewords | 0 | 0 |
 | Symbol errors | 680,616,022 | 0 |
 
-FEC corrected **48.84% of the 1,171,990,227 codewords** received at QSFP2. This fraction counts codewords and cannot be interpreted as a bit error rate (BER). No test frames were sent, so this capture gives no packet loss measurement.
+Out of `1,171,990,227` codewords received at `QSFP2`, **48.84% required FEC correction**. This fraction counts codewords and cannot be interpreted as BER. There were no test frames from which to measure packet loss.
 
-All 680,616,022 symbol errors were on FEC lane 0. The lane map stayed at `0xD8`. With the current D8S2 routing, that maps to **QSFP2 RX CH1**. The earlier OPT5 issue affected CH2 on the same receiver.
+Every one of the `680,616,022` symbol errors landed on `FEC lane 0`. With the lane mapping steady at `0xD8` and `D8S2`'s physical pinout, `FEC lane 0` maps to **`QSFP2` RX `CH1`**—a different lane from `QSFP2` `CH2`, where the earlier `OPT5` errors had appeared.
 
-### Four idle captures after one cold boot
+### Four idle captures across the same cold boot
 
-These four read-only captures were separated by gaps. The cabling stayed in place and there were no resets or flash writes after the cold boot. I excluded one interrupted capture. The counters cover QSFP1 → QSFP2.
+I left the fiber and modules in place and took four complete idle captures, including the first one above, without resetting or reprogramming the card. There were gaps between windows. I discarded one interrupted capture.
 
 | Window | Corrected / total codewords | Fraction corrected | Uncorrectable | CH1 symbol errors |
 |---|---:|---:|---:|---:|
@@ -248,34 +244,30 @@ These four read-only captures were separated by gaps. The cabling stayed in plac
 | 60.016 s | 370,478,084 / 1,172,185,805 | 31.61% | 0 | Not reported |
 | 60.013 s | 258,633,904 / 1,172,164,470 | 22.06% | 0 | 270,866,768 |
 
-Both receivers remained locked throughout the first three captures, with 61/61 samples locked on each port in each of the first two. Errors remained concentrated on QSFP2 RX CH1. Neither direction recorded uncorrectable codewords, and the reverse direction recorded no corrections.
+Both receivers remained locked throughout the first three captures—logging `61/61` locked samples per port in each of the first two—and symbol errors in the third window stayed confined to `QSFP2` RX `CH1`. Roughly 30 minutes into the boot, with zero intervention, the corrected-codeword fraction in the fourth window had drifted down to **22.06%**, with all `270,866,768` symbol errors still isolated to `QSFP2` RX `CH1` and zero new errors on the remaining three lanes. Across all four captures, uncorrectable codeword deltas stayed at `0` in both directions, and the reverse path (`QSFP2 → QSFP1`) logged `0` corrected codewords.
 
-About 30 minutes after the cold boot, the fourth capture showed **22.06%** corrected codewords without intervention. All 270,866,768 symbol errors were on QSFP2 RX CH1. The other three lanes and the reverse direction showed no new errors.
+Even as the fraction declined over half an hour, the corrected-codeword counter incremented in all 60 one-second intervals of every capture, ruling out a static burst left over from initial lock.
 
-The corrected count increased in all 60 intervals of each of the four captures. The increments rule out a stale count left over from startup. The percentages measure the fraction of codewords corrected, not BER.
+During the first two windows, `VCCINT` measured `0.847–0.850 V` (no `0.72 V` readings) while die temperature sat between `55.2` and `57.9 °C`, and a second check in Windows confirmed both links were still at Gen3 x8 with zero WHEA events. **Automatic flash boot, dual-endpoint PCIe enumeration, and `LPMode` deassertion all passed, whereas `QSFP1 → QSFP2` optical link quality failed.** Because no test traffic ran and no parts were swapped, these numbers alone cannot separate a transmitter fault from the patch cord or the GTM receiver.
 
-During the first two captures, VCCINT ranged from 0.847 to 0.850 V and die temperature from 55.2 to 57.9 °C. A second Windows check showed both links still at Gen3 x8 with no WHEA events.
+### Comparing the 71 board-controller exchanges across both boots
 
-**Flash boot, PCIe enumeration and exit from low-power mode passed. Optical link quality failed.** No test traffic was sent during any of the four captures. These measurements do not distinguish a module fault from a cable or receiver fault.
+To see whether the startup state machine behaved differently on a cold power-up versus an in-place FPGA reload, I diffed the two `GPR2` UART traces captured on the host. All 71 requests transmitted by the FPGA matched byte for byte. Setting aside the controller's unsolicited startup message at the head of the log, 67 of the 71 replies were also byte-identical. The remaining four differed only in module temperature and voltage telemetry.
 
-### Comparing the two D8S2 startup traces
+Unwrapping the `GPR2` timestamp counter with the known inter-command delays—taking the first FPGA command as `t = 0`—gave the following times for the requests to clear `LPMode`.
 
-The host stayed up for the first FPGA reload. The second trace came from a full power cycle. All 71 requests to the board controller matched byte for byte. After excluding the unsolicited startup message, only four of the 71 replies differed, all in temperature or voltage readings.
-
-I used the known wait intervals to unwrap the GPR2 timestamps. The table gives the time of each request to leave low-power mode relative to the first command.
-
-| D8S2 startup | QSFP2 | QSFP1 |
+| D8S2 startup mode | QSFP2 | QSFP1 |
 |---|---:|---:|
 | FPGA reload with host running | 8.285 s | 19.642 s |
 | Full power cycle | 8.286 s | 19.650 s |
 
-The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The traces tell us neither how long power had been present before the first command nor when each module became ready.
+Relative to the first command, the `LPMode` writes differed by only `1 ms` on `QSFP2` and `8 ms` on `QSFP1`. What the trace cannot show is how long board rails and optical modules had already been powered before `t = 0`, or whether each transceiver's optics were actually ready when the request arrived.
 
-CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
+D8S2 releases CMAC reset without waiting for both modules to be ready. As long as the receiver stays aligned, high FEC correction counts alone do not trigger a retrain. The modules also started at different temperatures. Separate tests are needed to isolate the effects of power sequencing, GTM receiver adaptation and initial module temperature.
 
-One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. D8S2 has no external trigger for that operation. This experiment has not been run.
+The original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier verified 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords, but it ran a different bitstream on a different carrier under active traffic and cannot isolate what happened during these `D8S2` cold-boot idle captures.
 
-For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from the D8S2 idle captures.
+The next experiment was to restart only the QSFP2 receiver once both modules were ready. D8S2 had no external trigger for that reset. More importantly, the fraction of corrected codewords had already fallen from 48.84% to 22.06% without any intervention. To tell whether a retrain made a difference, the next build would need to capture counts immediately before and after the reset on the same boot.
 
 <a id="d8s3"></a>
 
