@@ -165,7 +165,13 @@ The pre-bitstream DRC reported zero errors. Vivado wrote the SPIx4 bitstream and
 
 The bitstream, debug probes and MCS file passed consistency checks. The rollback package passed offline verification as well.
 
-The D8S2 image ends partway through a flash sector. Since an erase affects the entire sector, the prepared image preserves the D8S1 bytes beyond the end of the new bitstream. The update plan covers only the sectors occupied by D8S2. The next step is to check the board before erasing or programming flash.
+The D8S2 image ends partway through a flash sector. Since an erase affects the entire sector, the prepared image preserves the D8S1 bytes beyond the end of the new bitstream. The update plan covers only the sectors occupied by D8S2.
+
+## 16 December · D8S1 baseline before the update
+
+I checked the JTAG USERCODE before switching to the temporary SPI bridge. It matched D8S1. VCCINT measured 0.847–0.850 V, both endpoints negotiated Gen3 x8 and both drivers reported normal status. Windows logged no WHEA events from host boot through this check.
+
+The same checks will be repeated after the update. The flash backup procedure had started at this point. No sectors had been erased or programmed.
 
 ## Next steps
 

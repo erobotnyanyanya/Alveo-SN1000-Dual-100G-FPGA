@@ -52,7 +52,7 @@ Before the endurance test, I switched bitstreams without cycling power to the mo
 
 I shut the host down for 30 seconds with AC still connected. On power-up, both endpoints responded to BAR reads. Both modules were present and out of reset, but their LPMode pins were high. Neither receiver achieved PCS lock or FEC alignment over the next 30 seconds. [Boot diagnostics](d8s1/#english)
 
-The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. The card’s flash is unchanged. The next board test will show whether the receivers lock once LPMode goes low.
+The [new sequencer](d8s2/#english) checks each module, deasserts LPMode and reads the pins back. UART simulation and synthesis passed. Post-route timing shows 19 ps of setup slack, 4 ps of hold slack and zero minimum pulse-width slack. An independent check of the routed checkpoint reproduced those margins. The QDMA paths passed review. The programming files and rollback package passed offline checks. Before the update, D8S1 negotiated Gen3 x8 on both links and VCCINT measured 0.847–0.850 V. Backup is underway. Flash has not been erased or programmed. The next board test will show whether the receivers lock once LPMode goes low.
 
 ## Build D8
 
