@@ -552,8 +552,16 @@ KMDF 0.9.4 loaded on both endpoints with Windows problem code 0. Each endpoint a
 
 The CPU copied one 64-byte frame from each endpoint’s TX buffer to the other’s RX buffer. Both payloads matched, and the driver released the resources in reverse allocation order. The hardware never received the buffer addresses. FPGA DMA stayed disabled and host throughput remains unmeasured.
 
-Next up are the EQDMA queue contexts and drain checks during queue shutdown.
+<a id="d8s4-first-dma"></a>
+
+### D8S4 · First hardware DMA frames in both directions, stopped before ACK
+
+With KMDF 0.9.5, both endpoints negotiated Gen3 x8 and Windows reported problem code 0 on each. Hardware DMA transferred one 64-byte frame in each direction. Each receive buffer matched the frame sent by the opposite endpoint byte for byte.
+
+Both endpoints reported `H2C CIDX=1` and `C2H CQ PIDX=1`. TX, RX and good frame counts each advanced by one on both ports. Neither port recorded new corrected or uncorrectable FEC codewords, FCS errors or symbol errors.
+
+**Both frames passed verification, but the full test failed.** The pre-ACK check on PORT0 found a mismatch in completion context word W4. The actual value was not captured, so the differing bits are unknown. The test stopped before completing the ACK, marker drain or cleanup. Both mappings were retained. No further work was submitted or retried.
 
 ## Next steps
 
-Finish dual QSFP28 startup and the Windows driver, trace a single frame through DMA completion, then test sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
+Resolve the W4 mismatch and verify acknowledgement, queue drain and resource release before testing sustained traffic on both ports. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
