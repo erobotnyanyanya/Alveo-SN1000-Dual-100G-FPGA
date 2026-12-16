@@ -588,7 +588,13 @@ The next build follows the PG302 invalidation order and records RX state at each
 
 The candidate passed an offline build, static analysis and simulated two-endpoint replay. It rechecks held queues during the same boot, exercises queue recreation on both endpoints for up to 16 batches and checks normal unload after sealing the queues. The model covered 60 recovery attempts and 4,104 injected access failures.
 
-The candidate is unsigned and has not been deployed. The previous hardware run verified 255 frames each way but still returned RX W1 `0x300`. Safe drain on the card remains unconfirmed.
+<a id="d8s4-recovery-board"></a>
+
+### KMDF 0.9.6.7 · First hardware run and three delayed checks
+
+Both PCIe links trained at Gen3 x8. Neither optical port recorded new FEC or symbol errors during a 60-second idle check. Each direction carried 255 frames of 64 bytes. All 510 frames matched, and both endpoints passed CQ ACK and STOP marker checks.
+
+All 110 initial RX W1 reads per endpoint returned `0x300`. Three later checks still did not establish that the driver could safely release the buffers. Both DMA mappings stayed in place. The hardware test stopped before queue recreation or driver unload. This short transfer did not measure sustained throughput.
 
 ## Next steps
 

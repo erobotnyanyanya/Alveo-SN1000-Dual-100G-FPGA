@@ -56,7 +56,9 @@ The [KMDF 0.9.6.3 offline regression](../docs/development/README_EN.md#d8s4-stag
 
 [KMDF 0.9.6.5](../docs/development/README_EN.md#d8s4-prefetch-board) verified 255 frames of 64 bytes in each direction over two Gen3 x8 links. Both endpoints passed CQ ACK and STOP. Disabling low-latency prefetch aligned the fetch counts, but RX W1 still read `0x300`. DMA buffers on both endpoints remain allocated pending drain verification. Sustained throughput is untested.
 
-In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 / 255 / 255`. The 0.9.6.6 model tracks RX state through the PG302 invalidation sequence, with an optional extra second of read-only observation. [0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-model) adds same-boot recovery checks and simulated queue recreation for up to 16 batches. Both versions have only run offline.
+In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 / 255 / 255`. The 0.9.6.6 model tracks RX state through the PG302 invalidation sequence, with an optional extra second of read-only observation. [0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-model) adds same-boot recovery checks and simulated queue recreation for up to 16 batches.
+
+[KMDF 0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-board) on hardware passed all 510 frame checks and both CQ ACK and STOP marker checks. All 110 initial RX W1 reads on each endpoint returned `0x300`. Three delayed checks still left both mappings on hold. The driver never reached queue recreation or unload.
 
 Safe RX queue drain and buffer teardown on hardware remain **unconfirmed**; repeated DMA batches, ring wraparound, dual Gen4 x8 negotiation, and sustained host throughput have not been tested.
 
