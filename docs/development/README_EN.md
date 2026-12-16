@@ -523,7 +523,20 @@ Windows crashed once during startup with stop code `0x50`, before the driver cha
 
 Both modules were detected with `LPMode=0`. Each receiver held lock on all 61 samples over 60 seconds at idle. Neither port recorded additional corrected or uncorrectable FEC codewords, lane symbol errors or FCS errors. **The QSFP1 uncorrectable codeword counter read 3 at both ends of the window.** The samples do not establish when those errors occurred.
 
-Results for the UMDF 0.8.5 driver and host memory DMA are pending.
+<a id="d8s4-umdf"></a>
+
+### D8S4 · Reading BAR0 and BAR2 from Windows
+
+After saving a local copy of 0.8.4, I installed the read-only UMDF 0.8.5.0 diagnostic driver on both `10EE:9048` endpoints. Each PF0 had its own Gen3 x8 link and Windows reported problem code 0 for both. No WHEA events or crashes occurred during installation. The earlier `0x50` crash predates the driver change and remains unexplained.
+
+Windows captured two snapshots 8.390 seconds apart. All 95 BAR0 entries per endpoint matched the initial values measured on D8S3. Both 45-entry BAR2 records passed validation. Each endpoint returned the D8S4 identifier `0x44385334` at `BAR2 + 0x5038`. Both ports reported CMAC flags `0xF183` and lane map `0xD8`.
+
+| Port | Codewords | Corrected / uncorrectable codewords | FCS errors | Symbol errors per lane |
+|---|---:|---:|---:|---:|
+| QSFP2 | 163,085,935 | 0 / 0 | 0 | 0 on all four |
+| QSFP1 | 164,062,497 | 0 / 0 | 0 | 0 on all four |
+
+These deltas cover only the two Windows snapshots, separate from the 60-second boot check. The cumulative uncorrectable count on QSFP1 stayed at 3. Codewords accumulate even on idle links. This test exercised register reads only, with no host memory DMA or test frames.
 
 ## Next steps
 

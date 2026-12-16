@@ -26,7 +26,9 @@ QDMA 收下这一拍时，包序号和 marker 标志一起写入完成项 FIFO�
 
 D8S4 实验工程已完成离线构建。[重开检查点复核](../docs/development/#d8s4-route)，全设计建立余量为 19 ps，保持余量只有 1 ps。QDMA 路径已通过复核，原有的 18 个 Critical CDC 目标仍在。[升级前的 D8S3 空闲链路检查](../docs/development/#d8s4-preflight)已完成。
 
-D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/#d8s4-flash) 与预期逐字节一致。[关机再上电后](../docs/development/#d8s4-boot)，D8S4 自动加载，两路 PCIe 均协商到 Gen3 x8。双口空闲观察 60 秒未新增错误，QSFP1 不可纠正码字累计值保持在 3。换驱动前出现过一次 `0x50` 蓝屏，原因未明。UMDF 0.8.5 和主机 DMA 测试结果待补。
+D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/#d8s4-flash) 与预期逐字节一致。[关机再上电后](../docs/development/#d8s4-boot)，D8S4 自动加载，两路 PCIe 均协商到 Gen3 x8。双口空闲观察 60 秒未新增错误，QSFP1 不可纠正码字累计值保持在 3。换驱动前出现过一次 `0x50` 蓝屏，原因未明。
+
+UMDF 0.8.5.0 只读诊断驱动已装到两个端点，[BAR0 和 BAR2 读回](../docs/development/#d8s4-umdf)均通过校验。主机内存 DMA 和实包收发还没测。
 
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
