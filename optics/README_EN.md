@@ -24,7 +24,7 @@ python optics/test.py ../taxi
 | `tb_forward` | [`tb/tb_forward.sv`](tb/tb_forward.sv) | Bidirectional 60–9214 B frames across four asynchronous clocks, periodic TX backpressure, bad-frame drop, mid-frame reset, FIFO saturation and recovery | `ALL_TESTS_PASSED` |
 | `tb_optical_test` | [`tb/tb_optical_test.sv`](tb/tb_optical_test.sv) | Cross-connected 256-frame bursts, single-bit payload corruption at sequence number 17, and mid-burst `link_ready` loss latching | `OPTICAL_TEST_SIM_PASSED` |
 
-The checkout command pins the Taxi revision. The script uses the source tree it is given without checking its commit. It also passes any [C3](../c3/) `*.sv` files and [D8 utility](../d8/p9/src/utility/) `d8_*.sv` files to `xvlog -sv`. Only the two tops above go through `xelab` and `xsim`. The PCIe and QDMA designs are outside these simulations.
+The checkout command pins the Taxi revision. The script uses the source tree it is given without checking its commit. It also passes any [C3](../c3/README_EN.md) `*.sv` files and [D8 utility](../d8/p9/src/utility/) `d8_*.sv` files to `xvlog -sv`. Only the two tops above go through `xelab` and `xsim`. The PCIe and QDMA designs are outside these simulations.
 
 ## A bad frame can look fine until the last beat
 
