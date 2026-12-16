@@ -448,7 +448,13 @@ The test submitted no queue work, transferred no data to or from host memory and
 
 The new shutdown sequence sends a 64-byte marker in one beat and checks both completion (CMPT) and queue status (QSTS) before declaring the queue stopped.
 
-XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Vivado synthesis has started. The card still runs D8S3.
+XSim passed on both datapaths with backpressure, error responses, timeouts and ID wraparound. Both C2H marker controllers passed simulation. D8S4 is through synthesis and in place and route. The card still runs D8S3.
+
+### First-frame replay with EQDMA register values from the card
+
+With the table entries restored, the read-only UMDF driver (0.8.4.0) sampled 95 EQDMA registers per endpoint. Every value matched across the two endpoints. Windows reported no PnP errors.
+
+The CPU model posted 256 receive descriptors per endpoint, sent one simulated frame each way and checked that shutdown waited for both queues to drain. All 76 checks passed across 46 EQDMA scenarios. On the card, the driver has yet to program DMA addresses or queue contexts or ring a doorbell. Host DMA and throughput tests are still ahead.
 
 ## Next steps
 
