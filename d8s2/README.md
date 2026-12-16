@@ -63,7 +63,7 @@ QSFP2 共收到 1,171,990,227 个码字，其中 **48.84% 经过 FEC 纠正**。
 
 这版 CMAC 启动时没等两只模块都就绪。只要接收端仍保持对齐，IP 就不会单凭纠错计数高而重启接收器。两次启动时模块的初始温度也有差别。启动顺序、接收端自适应和初温是否影响 CH1，还得分别做对照，目前没有确定根因。
 
-有个对照还没做。等两只模块都就绪后，延迟一段时间，只重启 QSFP2 的接收路径，再比较前后的纠错增量。现有镜像没有单独触发这一步的外部接口。
+有个对照还没做。等两只模块都就绪后，延迟一段时间，只重启 QSFP2 的接收路径，再比较前后的纠错增量。D8S2 没有单独触发这一步的外部接口。[D8S3](../docs/development/) 已加入自动重启逻辑，尚未上板。
 
 另查了原 D8 在独立底板上的[一小时烤机记录](../d8/results/endurance_verified.txt)。每方向 55 亿帧，FEC 已纠正和不可纠正码字都为零。那次用的是另一版设计和底板，不能拿它和这些 D8S2 空闲观测直接比较来判断故障原因。
 
@@ -236,7 +236,7 @@ The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The tra
 
 CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
 
-One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. The current image has no external trigger for that operation. This experiment has not been run.
+One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. D8S2 has no external trigger for that operation. [D8S3](../docs/development/README_EN.md) implements an automatic restart sequence. The hardware test is pending.
 
 For comparison, the original [D8 endurance run](../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from the D8S2 idle captures.
 

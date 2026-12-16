@@ -288,9 +288,25 @@ The requests differed in timing by just 1 ms on QSFP2 and 8 ms on QSFP1. The tra
 
 CMAC startup does not wait for both modules to become ready. While the receiver stays aligned, a high correction count alone does not trigger a receiver restart. The modules also started at different temperatures across the two runs. Startup order, receiver adaptation and initial temperature all warrant separate tests. None has been established as the cause of the CH1 errors.
 
-One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. The current image has no external trigger for that operation. This experiment has not been run.
+One experiment would be to wait until both modules are ready, then restart only the QSFP2 receive path after a delay and compare correction rates. D8S2 has no external trigger for that operation. This experiment has not been run.
 
 For comparison, the original [D8 endurance run](../../d8/results/endurance_verified.txt) on the standalone carrier recorded 5.5 billion frames per direction with zero corrected or uncorrectable FEC codewords. The design, platform and traffic conditions differed from the D8S2 idle captures.
+
+## D8S3 · A single RX restart on QSFP2
+
+The correction rate fell from 48.84% to 31.61% across three D8S2 captures without intervention. D8S3 takes a baseline on the same boot before restarting the receiver, so the comparison includes a full minute on either side of the restart.
+
+The two independent Gen4 x8 QDMA configurations, CMACs, board controller commands and VIO layout carry over from D8S2. The restart covers all four GTM RX lanes on QSFP2, even though the errors were concentrated on CH1. It does not directly reset PCIe or TX. The peer may briefly report a fault.
+
+| Phase | Conditions and action | Observations |
+|---|---|---|
+| Baseline | Wait for both cages to pass the controller checks and both ports to hold lock for 2 s. Observe 60 s at idle. | Save snapshots A and B at the start and end. |
+| Restart | With DMA and self-test idle, assert the RX restart request once for 16 cycles at 125 MHz. | Check for the RX reset response and reacquisition of lock. |
+| After restart | Wait for 2 s of stable lock, then observe another 60 s at idle. | Save snapshots C and D at the start and end. |
+
+Compare B − A with D − C. Keeping all four snapshots avoids counting across the reset, which could clear a counter and make the error rate appear to drop to zero.
+
+Offline source checks passed. XSim passed 13 receiver-control scenarios, and the replay of 70 board controller transactions passed. Vivado project generation is underway. There are no D8S3 hardware results yet, including whether CH1 corrections stop after the restart.
 
 ## Next steps
 
