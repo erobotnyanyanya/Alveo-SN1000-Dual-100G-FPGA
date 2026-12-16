@@ -60,6 +60,8 @@ In 0.9.6.5, credits, fetched and fetch CIDX went from `303 / 279 / 255` to `255 
 
 [KMDF 0.9.6.7](../docs/development/README_EN.md#d8s4-recovery-board) on hardware passed all 510 frame checks and both CQ ACK and STOP marker checks. All 110 initial RX W1 reads on each endpoint returned `0x300`. Three delayed checks still left both mappings on hold. The driver never reached queue recreation or unload.
 
+[0.9.6.8](../docs/development/README_EN.md#d8s4-wrap-model) adds a 256th frame per endpoint in the offline model to exercise descriptor wrap and CQ acknowledgement. The driver has not run on hardware.
+
 Safe RX queue drain and buffer teardown on hardware remain **unconfirmed**; repeated DMA batches, ring wraparound, dual Gen4 x8 negotiation, and sustained host throughput have not been tested.
 
 ## Build

@@ -596,6 +596,14 @@ Both PCIe links trained at Gen3 x8. Neither optical port recorded new FEC or sym
 
 All 110 initial RX W1 reads per endpoint returned `0x300`. Three later checks still did not establish that the driver could safely release the buffers. Both DMA mappings stayed in place. The hardware test stopped before queue recreation or driver unload. This short transfer did not measure sustained throughput.
 
+<a id="d8s4-wrap-model"></a>
+
+### KMDF 0.9.6.8 · One more descriptor after 255 frames
+
+The previous hardware run stopped after 255 frames per endpoint. The new model adds one frame per endpoint to exercise descriptor wrap, advances the completion acknowledgement to 256 and records each recovery stage. If RX W1 still reads `0x300` after wrap, the driver retains both mappings.
+
+The build and offline regression passed. The driver has not been installed. Hardware testing will follow a full power cycle of the host and card.
+
 ## Next steps
 
 Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
