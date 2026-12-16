@@ -88,7 +88,7 @@ FPGA 和板载 Arm 之间还单独留了一条板内 PCIe x8，不占主机插�
 
 [KMDF 0.9.6.9 和 NDIS 收发环回放](docs/development/#d8s4-clear-model)目前只做了离线验证，实卡进度仍以 0.9.6.8 为准。
 
-[D9 帧交换原型](docs/development/#d9-switch)默认保留双路主机直通。Arm 数据通路已跑过离线仿真，D9 正在综合。
+[D9 帧交换原型](docs/development/#d9-switch)默认保留双路主机直通。三路 QDMA、双 CMAC 和帧交换逻辑已通过顶层综合，布局布线和时序待验。
 
 一小时双口长测跑的是原工程编出的 R4 位流。用全新克隆的公开版 D8 源码建过 Vivado 工程，双端点仿真也跑通了。从综合、布局布线到生成 bit，还没用公开版从头跑一遍。
 

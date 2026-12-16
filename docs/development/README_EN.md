@@ -636,7 +636,13 @@ The switch RTL passed a 13,360-frame simulation. Running the two MACs on asynchr
 
 A separate four-clock simulation split 1,024 frames evenly across the two paths and reclaimed all 1,024 frames and 1,024 completions. This exercised the FPGA logic with a simulated Arm peer. Arm boot and link training remain untested.
 
-D9 is in synthesis. Routing, timing and hardware throughput have yet to be measured. The D8S4 hardware run still ends with RX W1 at `0x300`.
+### Forwarding after an Arm clock interruption
+
+The integration test stopped and restarted the Arm clock. Forwarding stayed off when the clock returned. The grant issued before the interruption was no longer valid. D9 now monitors the Arm clock, supports grant revocation and times out stalled waits. The optical self-test also has a runtime limit.
+
+Vivado completed top-level synthesis of the three QDMA instances, two CMACs and frame switch with no errors or critical warnings. Implementation has started. Placement, routing and timing results are pending. D9 has not been programmed onto the card.
+
+The D8S4 hardware run still ends with RX W1 at `0x300`.
 
 ## Next steps
 
