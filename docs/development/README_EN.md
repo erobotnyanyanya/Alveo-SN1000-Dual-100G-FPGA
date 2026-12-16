@@ -615,11 +615,17 @@ QSFP1 had a loss-of-lock flag from earlier in the boot, so the original `S4_REVI
 The descriptor index wrapped from 255 to 0 and credits fell to zero. All 110 RX W1 reads on each endpoint still returned `0x300`. Three delayed recovery attempts reproduced the same result. The driver retained both DMA buffers. Queue recreation and driver unload were never reached. This run verified a single descriptor wrap. It did not measure sustained throughput.
 
 <a id="d8s4-clear-model"></a>
-### KMDF 0.9.6.9 and NDIS ring replay
+### KMDF 0.9.6.9 · RX software context clear
 
-With RX W1 still at `0x300` after descriptor wrap, 0.9.6.9 switches the RX software context command from `INV` to `CLEAR`. Both endpoints must still be idle before the driver releases either buffer. The build and fault injection tests passed offline. This version has yet to run on the card.
+The last hardware run used 0.9.6.8. RX W1 stayed at `0x300` on both endpoints after descriptor wrap, so the driver retained both DMA buffers. The 0.9.6.9 candidate replaces `INV` with `CLEAR` on the RX software context and still requires both endpoints to be idle before releasing either buffer. It passed the offline build and fault injection tests. The package was test-signed and verified locally but has not been installed.
 
-The NDIS replay exercised the TX and RX rings twice, once with normal queue status and once with RX W1 held at `0x300`. Each run processed 65,553 frames per endpoint under AddressSanitizer with no reported errors. Both runs used simulated queues. Network connectivity and sustained throughput remain untested.
+### Dual-endpoint traffic and queue shutdown in the CPU model
+
+An empty completion queue on the last poll left a race in the separate continuous-traffic branch. A receive completion could arrive just after that poll, by which time the driver had already closed the receive pool.
+
+During shutdown the driver now acknowledges late completions without replenishing the RX ring. It keeps buffers backing outstanding NDIS `NET_BUFFER_LIST` objects until NDIS returns them. Cancellation blocks further RX descriptor posts.
+
+The CPU model ran 131,584 frames per endpoint and passed 88 fault cases involving delayed state changes and eight cancellation interleavings. The integrated NDIS and ring replay ran 65,553 frames per endpoint in each of two scenarios, one with normal shutdown and one with RX W1 stuck at `0x300` on both endpoints. AddressSanitizer reported no errors in either replay. Hardware queue drain, network connectivity and sustained throughput remain unverified.
 
 ## Next steps
 
