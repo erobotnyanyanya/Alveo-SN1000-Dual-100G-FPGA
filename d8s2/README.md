@@ -3,9 +3,13 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**D8S2 固化验证通过。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
+**D8S2 已从 Flash 加载。** SmartLynq 只触发了一次 FPGA 重载。随后连续读了三次，每次都是 `DONE=1`、`EOS=1`、`USERCODE=0x44385332`。VCCINT 为 0.847–0.850 V。主机没重启，系统日志未见异常。
 
-主机启动时间没变，系统日志里没有新增 WHEA 或蓝屏事件。下一步只让 FPGA 从 Flash 加载一次，主机不重启。D8S2 启动和光口测试结果待确认。
+这次没做整机断电自启动，也没验证 Windows 重新枚举。两路 LPMode、PCS 和 FEC 状态还要单独查。
+
+**写入和独立读回。** Vivado 写入和校验耗时 11 分 35 秒。独立读回 40 MiB，SHA-256 与预期一致。载荷之后的 4,810,684 字节和写入前相同。
+
+主机启动时间没变，系统日志里没有新增 WHEA 或蓝屏事件。
 
 **位流、调试探针和 MCS 文件的一致性检查通过，回退包也通过了离线验证。** 生成前 DRC 零错误，Bitgen 成功输出 SPIx4 位流。
 
@@ -19,16 +23,16 @@
 
 DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的端组合、3 组 TIMING-7 时钟对均无新增。重新打开最终 DCP，不用缓存重查全部网络，独立 STA 和 DRC 结果与原报告一致。保留 [35-4475 警告及复查记录](../docs/development/)，这版布线可以接受。
 
-三组 QDMA 路径按原始起止引脚和对应时钟逐条复查，121 + 138 + 112 = 371 条全部通过。这批路径的最小建立余量为 +0.191 ns。两路主机端点仍按 Gen4 x8 配置，实际协商速率等上板再测。
+三组 QDMA 路径按原始起止引脚和对应时钟逐条复查，121 + 138 + 112 = 371 条全部通过。这批路径的最小建立余量为 +0.191 ns。两路主机端点仍按 Gen4 x8 配置，实际协商速率待测。
 
-[D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。上板时要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
+[D8S1](../d8s1/) 能读到两路 `LPMode` 都是高电平，但改不了。D8S2 在启动时逐个检查模块，确认状态正常后拉低 `LPMode`，再读回来核对。接下来要看拉低前后 RX PCS 能不能锁住，FEC 能不能对齐。
 
 和本地 P9 工程对照过，232 个输入里 230 个没动，改的两个文件都在下面。公开版 D8 精简过，构建清单里有 100 项。
 
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
-- [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
+- [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。实卡重载后连续三次读回一致。
 
-| 检查 | 阶段 2–19 结果 |
+| 检查 | 阶段 2–20 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -57,7 +61,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ### 双端点工程配置
 
-已核对 Vivado 工程中的两个 QDMA 5.1 和两个 CMAC 3.1 实例。两个独立的 PCIe 端点各有自己的 PF0，每个端点最高支持 Gen4 x8，数据接口为 512 bit、250 MHz，BAR2 空间为 16 MiB。Gen4 x8 是单个端点的配置上限。D8S1 实卡上两条链路均协商为 Gen3 x8，D8S2 尚未上板。
+已核对 Vivado 工程中的两个 QDMA 5.1 和两个 CMAC 3.1 实例。两个独立的 PCIe 端点各有自己的 PF0，每个端点最高支持 Gen4 x8，数据接口为 512 bit、250 MHz，BAR2 空间为 16 MiB。Gen4 x8 是单个端点的配置上限。D8S1 实卡上两条链路均协商为 Gen3 x8，D8S2 重载后的协商速率还没测。
 
 ### 第一笔 I²C 读取就报错了
 
@@ -71,13 +75,17 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 新增的 23 组报文级控制器仿真全部通过，覆盖上述处理、故障状态下拒绝操作、第二笼拒绝请求，以及暖启动时模块已处于正常功耗模式就跳过重复写入。测试与完整 UART 仿真使用同一份管理 RTL，在报文层注入故障。实卡遇到这些异常时的行为仍待验证。
 
-这版的状态机会主动写板管。上面的 70 笔交互用的是模拟回包，实卡还没测。这里放的是改动过的源码，没有烧录镜像和操作脚本。首页的构建命令编出来的仍是 D8。
+这版的状态机会主动写板管。上面的 70 笔交互用的是模拟回包，实卡上的初始化结果仍待确认。这里放的是改动过的源码，没有烧录镜像和操作脚本。首页的构建命令编出来的仍是 D8。
 
 ## English
 
-**Stage 19 · Independent flash verification passed.** Vivado completed Program/Verify in 11 minutes 35 seconds. The SHA-256 digest of the independent 40 MiB readback matched the expected value. All 4,810,684 bytes beyond the payload matched the pre-update contents.
+**Stage 20 · D8S2 loaded from flash.** SmartLynq triggered one FPGA reload. Three consecutive reads returned `DONE=1`, `EOS=1` and `USERCODE=0x44385332`. VCCINT measured 0.847–0.850 V. The host kept running and the system log showed no anomalies.
 
-The host boot time was unchanged. Windows logged no new WHEA events or bug checks. The next test will reload the FPGA once from flash without rebooting the host. D8S2 startup and optical link results are pending.
+This test did not cover a full power cycle or Windows PCIe re-enumeration. LPMode, PCS lock and FEC alignment still need to be checked on both ports.
+
+**Flash verification.** Vivado completed Program/Verify in 11 minutes 35 seconds. The SHA-256 digest of the independent 40 MiB readback matched the expected value. All 4,810,684 bytes beyond the payload matched the pre-update contents.
+
+The host boot time was unchanged. Windows logged no new WHEA events or bug checks.
 
 **Pre-update checks on D8S1.** Both PCIe endpoints negotiated Gen3 x8 and both drivers reported normal status. Windows logged no WHEA events between host boot and the check. The JTAG USERCODE matched D8S1 and VCCINT measured 0.847–0.850 V.
 
@@ -91,7 +99,7 @@ Vivado routed all 508,948 routable nets with zero routing errors. Post-route WNS
 
 Compared with D8S1, there were no new pairs among the 18 critical CDC source/destination pairs or the three TIMING-7 clock pairs. Reopening the final DCP and checking all nets without cached results confirmed full routing. Independent STA and DRC runs reproduced the original results. The [review of warning 35-4475](../docs/development/README_EN.md) explains why the route was accepted with the warning on record.
 
-All 371 QDMA paths passed review across three groups (121 + 138 + 112). Each check used the original start and end pins and their associated clocks. The minimum setup slack within this set was +0.191 ns. Both endpoints remain configured for Gen4 x8. Negotiated speeds will be checked when D8S2 runs on hardware.
+All 371 QDMA paths passed review across three groups (121 + 138 + 112). Each check used the original start and end pins and their associated clocks. The minimum setup slack within this set was +0.191 ns. Both endpoints remain configured for Gen4 x8. Negotiated speeds after the reload remain unverified.
 
 At the original clock targets, Vivado estimated +0.014 ns WNS after placement. The first routing pass reported 0 ns for both TNS and THS.
 

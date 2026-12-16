@@ -187,7 +187,13 @@ Vivado reported success after 11 minutes 35 seconds for Program/Verify. I then r
 
 The SHA-256 digest of the full readback matched the expected value. I also compared all 4,810,684 bytes after the payload against the D8S1 backup. Every byte matched, including the unused tail of the last programmed sector.
 
-The host boot time stayed the same throughout the update. Windows logged no new WHEA events or bug checks. With the flash contents verified, the next step is a single FPGA reload from flash while the host keeps running.
+The host boot time stayed the same throughout the update. Windows logged no new WHEA events or bug checks.
+
+## 16 December · Reloading the FPGA with the host running
+
+I triggered a single reload from flash through SmartLynq, then read the configuration status three times. Each read showed `DONE=1`, `EOS=1` and the D8S2 USERCODE, `0x44385332`. VCCINT measured 0.847–0.850 V. The host stayed up and the system log showed no anomalies.
+
+A cold boot and Windows re-enumeration still need separate tests. On the optical side, the next checks are LPMode, RX PCS lock and FEC alignment on both ports.
 
 ## Next steps
 
