@@ -3,7 +3,9 @@
 
 2026-12-16 · [D8 baseline](../d8/) · [D8S1 observations](../d8s1/)
 
-**Vivado 已输出 D8S2 位流和调试探针文件。** 配置模式为 SPIx4，生成前 DRC 报错为零。Bitgen 已报告成功，`write_bitstream` 进程还在收尾。文件尚未做最终核验，也没写卡或上板测试。
+**位流、调试探针和 MCS 文件的一致性检查通过，回退包也通过了离线验证。** 生成前 DRC 零错误，Bitgen 成功输出 SPIx4 位流。
+
+计划擦写的范围只包括覆盖 D8S2 镜像所需的完整扇区。最后一个扇区里，镜像末尾以后的字节沿用 D8S1 的内容。下一步核对实卡，Flash 还没擦写。
 
 **最终实现报告已出，508,948 条可布网络全部布通，布线错误为零。** 布线后的 WNS 为 +0.019 ns，WHS 为 +0.004 ns，和首轮估值一致。最小脉宽裕量为 0.000 ns，最小总线偏斜裕量为 +1.066 ns。实卡还没写入这版固件。
 
@@ -18,7 +20,7 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 - [d8_management.sv](src/d8_management.sv) 加入独立的 50 MHz 初始化状态机和固定请求表。它会主动与板管通信，设计目标是逐口核对模块身份、温度、电压、功耗控制和返回状态，再解除低功耗请求并复读。GPR2 供只读观察。两个主机 x8 端点及 CMAC 数据路径保持不变。
 - [n6_config.tcl](script/n6_config.tcl) 将 JTAG USERCODE 设为 0x44385332。此标识来自源码，尚未在实卡上读到。
 
-| 检查 | 阶段 2–14 结果 |
+| 检查 | 阶段 2–15 结果 |
 |---|---|
 | 双 PCIe 端点与光测互锁 | 仿真通过 |
 | 固定请求表 | 5 组离线测试通过，涵盖帧格式与边界、两口历史捕获、D8S1 回包、异常状态拒绝和模拟回包 |
@@ -65,7 +67,9 @@ DRC 没有错误或关键警告。对照 D8S1，18 组关键 CDC 源端与目的
 
 ## English
 
-**Stage 14 · Bitgen reported success.** Vivado produced the SPIx4 bitstream and debug probes after a pre-bitstream DRC run with zero errors. The `write_bitstream` process was still finishing at this checkpoint. Final file verification, programming and hardware tests are pending.
+**Stage 15 · Offline verification complete.** Vivado generated the SPIx4 bitstream and debug probes after a pre-bitstream DRC run with zero errors. The bitstream, probes and MCS file passed consistency checks. The rollback package also passed offline verification.
+
+The planned update covers only the whole sectors needed for D8S2. The unused tail of the last sector retains the corresponding bytes from D8S1. Board checks are next. No flash sectors have been erased or programmed.
 
 Vivado routed all 508,948 routable nets with zero routing errors. Post-route WNS was +0.019 ns and WHS was +0.004 ns, matching the first-pass estimates. Minimum pulse-width slack was 0.000 ns. Minimum bus skew slack was +1.066 ns. DRC reported no errors or critical warnings.
 

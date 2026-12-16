@@ -159,7 +159,13 @@ Both host endpoints target Gen4 x8. The board still runs the previous image, so 
 
 ## 16 December · Bitstream and debug probes
 
-The pre-bitstream DRC reported zero errors. Vivado wrote the SPIx4 bitstream and debug probes and reported `Bitgen Completed Successfully`. At that point the `write_bitstream` process had yet to exit. Final file checks will follow process exit. D8S2 has yet to be programmed or tested on the card.
+The pre-bitstream DRC reported zero errors. Vivado wrote the SPIx4 bitstream and debug probes and reported `Bitgen Completed Successfully`. At that point the `write_bitstream` process had yet to exit.
+
+## 16 December · Checking the flash image and rollback package
+
+The bitstream, debug probes and MCS file passed consistency checks. The rollback package passed offline verification as well.
+
+The D8S2 image ends partway through a flash sector. Since an erase affects the entire sector, the prepared image preserves the D8S1 bytes beyond the end of the new bitstream. The update plan covers only the sectors occupied by D8S2. The next step is to check the board before erasing or programming flash.
 
 ## Next steps
 
