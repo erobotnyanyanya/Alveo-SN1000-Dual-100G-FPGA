@@ -504,6 +504,18 @@ Each endpoint sent one 64-byte frame by hardware DMA. Both received frames match
 
 Both CQ acknowledgements and both STOP marker checks passed. The two host datapaths on the FPGA were disabled, but the PORT0 C2H hardware status word still read `0x300`. That left queue drain unconfirmed, so both mappings stayed in place. This was a single-frame test in each direction.
 
+<a id="d8s4-rx-w1"></a>
+
+### KMDF 0.9.6.1 · TX and credit counters cleared, PORT0 RX W1 stayed at 0x300
+
+Both PCIe links negotiated Gen3 x8. During a separate 60-second idle check, both receivers held lock on all 61 samples. Neither port logged any new corrected or uncorrectable FEC codewords or symbol errors.
+
+Each endpoint sent one 64-byte frame by DMA and received the other endpoint’s frame intact. Both CQ acknowledgements and STOP marker checks passed. After STOP, TX status and credit counts read zero on both endpoints.
+
+This run added commands to invalidate the hardware and credit contexts. PORT0 still returned `0x300` in RX hardware context word 1 afterwards. The test stopped before the final check on PORT1. Both mappings remain in place under `DMA_HOLD` pending confirmation that the queues have drained.
+
+One frame consumed just one entry in each receive ring. The next check is whether the remaining state reflects descriptors waiting for packets or DMA operations still in flight.
+
 ## Next steps
 
-Check the PORT0 C2H state and verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.
+Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm development has yet to start and will follow the dual-port and driver work.

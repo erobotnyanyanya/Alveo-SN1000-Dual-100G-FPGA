@@ -84,7 +84,7 @@ FPGA 和板载 Arm 之间还单独留了一条板内 PCIe x8，不占主机插�
 
 [D8S4 队列排空实验](d8s4/) 包含双端点 RTL、XSim 仿真和位流构建脚本。实验工程已完成布线和时序复核，实卡从 Flash 自动启动。KMDF 0.9.4 先用 CPU 做了[缓冲区对拷](docs/development/#d8s4-kmdf)。换到 0.9.5 后，[硬件 DMA 双向各传了一帧](docs/development/#d8s4-first-dma)，64 字节全部匹配。当时 PORT0 在 ACK 前检查未通过。
 
-换用 [KMDF 0.9.6.0](docs/development/#d8s4-cq-ack) 后，双向各一帧 64 字节校验通过，两端的 CQ ACK 和 STOP marker 检查也都通过了。PORT0 的 C2H 状态字仍为 `0x300`，尚未确认排空，两端映射都保留着。持续吞吐待测。
+[KMDF 0.9.6.1 复测](docs/development/#d8s4-rx-w1)时，双向各一帧 64 字节校验通过，两端 CQ ACK 和 STOP marker 检查也都通过了。停队后两端 TX 状态和 credit 计数归零，PORT0 的 RX W1 仍为 `0x300`，PORT1 尚未完成最后一步检查。排空未确认，两端映射都保留着。持续吞吐待测。
 
 一小时双口长测跑的是原工程编出的 R4 位流。用全新克隆的公开版 D8 源码建过 Vivado 工程，双端点仿真也跑通了。从综合、布局布线到生成 bit，还没用公开版从头跑一遍。
 

@@ -36,6 +36,8 @@ D8S4 已写入 FPGA 配置 Flash，[独立读回的 40 MiB](../docs/development/
 
 换用 [KMDF 0.9.6.0](../docs/development/#d8s4-cq-ack) 后，双向各一帧 64 字节校验通过，两端的 CQ ACK 和 STOP marker 检查也都通过了。PORT0 的 C2H 状态字仍为 `0x300`，尚未确认排空，两端映射都保留着。持续吞吐待测。
 
+[KMDF 0.9.6.1 复测](../docs/development/#d8s4-rx-w1)时，双向各一帧 64 字节校验通过，两端 CQ ACK 和 STOP marker 检查也都通过了。停队后两端 TX 状态和 credit 计数归零，PORT0 的 RX W1 仍为 `0x300`，PORT1 尚未完成最后一步检查。排空未确认，两端映射都保留着。持续吞吐待测。
+
 上板前先看 [VCCINT 排障记录](../docs/bring-up/)，确认核心电压稳定在 0.85 V。
 
 ## 编译
