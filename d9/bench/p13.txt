@@ -1,0 +1,12 @@
+PERF_BURST bytes=60 frames=1200 h_beats=0 h_cycles=0 mac_tx_cycles=0 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=1200 cpl_cycles=1200
+PERF_BURST bytes=64 frames=1200 h_beats=1200 h_cycles=1200 mac_tx_cycles=1546 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=1200 cpl_cycles=1200
+PERF_BURST bytes=65 frames=600 h_beats=1200 h_cycles=1200 mac_tx_cycles=1546 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=600 cpl_cycles=1199
+PERF_BURST bytes=75 frames=600 h_beats=1200 h_cycles=1200 mac_tx_cycles=1546 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=600 cpl_cycles=1199
+PERF_BURST bytes=76 frames=600 h_beats=1200 h_cycles=1200 mac_tx_cycles=1545 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=600 cpl_cycles=1199
+PERF_BURST bytes=129 frames=400 h_beats=1200 h_cycles=1200 mac_tx_cycles=1546 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=400 cpl_cycles=1198
+PERF_BURST bytes=1514 frames=50 h_beats=1200 h_cycles=1200 mac_tx_cycles=1540 tx_inner_idle=0 c_beats=1200 c_cycles=1200 cpl=50 cpl_cycles=1177
+PERF_WIRE bytes=65 sent=4096 cpl=3902 drops=194 first_drop=2338 peak_ram_beats=512 c_beats=7804 c_cycles=7804
+PERF_WIRE bytes=76 sent=4096 cpl=4096 drops=0 first_drop=0 peak_ram_beats=2 c_beats=8192 c_cycles=8192
+PERF_WIRE bytes=75 sent=30000 cpl=29957 drops=43 first_drop=25714 peak_ram_beats=512 c_beats=59914 c_cycles=59914
+PERF_H2C60 ready=0 invalid=1 lost=1 fault=1
+PERF_PASS

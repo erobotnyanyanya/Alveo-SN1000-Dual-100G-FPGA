@@ -22,6 +22,8 @@ For a valid `QSTS` beat with `opcode=0`, the controller checks the queue ID, por
 
 Backpressure can delay a transfer. A single watchdog spans all four busy states, from marker injection through receipt of the reply. Changing states does not restart the timer. A timeout or an early, duplicate or mismatched reply latches a fault. A later match cannot clear it. A C2H drop or error reported by QDMA during drain also causes the endpoint to reject the pending `STOP`.
 
+Ordinary drain precedes the marker and has no dedicated RTL timeout. A stalled completion can keep `outstanding` nonzero indefinitely. Once the marker starts, `WATCH=23` gives about 33.55 ms at 250 MHz. The 3,000-cycle test delay is 12 µs. Experimental driver 0.9.6.9 budgets about 40 ms per endpoint for both phases together. A host timeout leaves DMA ownership uncertain. Keep the buffers mapped until drain is confirmed.
+
 Host software still needs to check queue errors and writeback ownership before reclaiming the queue.
 
 ## Hardware Status and Experimental Driver Progression

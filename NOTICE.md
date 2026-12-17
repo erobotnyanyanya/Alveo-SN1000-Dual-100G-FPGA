@@ -4,6 +4,8 @@ D8 incorporates an adapted [Xilinx OpenNIC Shell](https://github.com/Xilinx/open
 
 ## 上游输入 · External inputs
 
+[Packet Fabric SW9](d9/) builds on the same D8S4 source tree. Its overlay changes the shell, CMAC clocking, packet adapters and endpoint integration and adds an experimental frame switch and Arm datapath. The D8 notices and file-specific exceptions also apply to inherited files. Original SW9 additions use Apache-2.0 unless marked otherwise.
+
 The build fetches only the following two unchanged files from the revision above. Review their upstream notices. Their contents are checked against [manifest.json](d8/p9/manifest.json) before staging. They are absent from this Git history.
 
 - [cms_subsystem.sv](https://github.com/Xilinx/open-nic-shell/blob/940907fc99fc8d73dbea0028b3a23095a660a42a/src/system_config/cms_subsystem.sv)
