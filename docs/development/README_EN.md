@@ -655,11 +655,28 @@ Vivado completed top-level synthesis of the three QDMA instances, two CMACs and 
 
 All three PCIe blocks, both CMACs and the switch fit in one SLR. Vivado routed all 551,824 nets with no routing errors. The 300 MHz switch domain had +0.068 ns of setup slack. Across the full design, WNS was **−0.152 ns**. All 1,838 setup violations were in the CMAC0 clock domain.
 
+### SW4 · 57 setup violations remain
+
+SW4 retains all three independent PCIe links, both CMACs and the packet switch. Vivado routed all 553,206 nets.
+
+| Build | 300 MHz switch WNS | Overall WNS | Overall WHS | Setup violations |
+|---|---:|---:|---:|---:|
+| SW3 | +0.068 ns | −0.152 ns | — | 1,838 |
+| SW4 | +0.172 ns | −0.065 ns | +0.003 ns | 57 |
+
+The remaining setup violations cluster in CMAC0. SW4 still misses timing. An independent review and other implementation runs are in progress.
+
 ### SW6 · Wide-bus enables and frame length prediction
 
 SW6 revised the wide-bus enable logic and frame length prediction while keeping both x8 host links, the Arm path and on-chip switching between the optical ports. Both ports passed all five simulation scenarios. The Arm test split 1,024 frames evenly between the ports and returned all 1,024 completions. A separate cycle-by-cycle comparison of the TX FIFO matched for 34,630 cycles.
 
 The tests used models for QDMA and the physical interfaces. Post-route timing for SW6 remains unverified. D9 has not been flashed or tested on hardware, so there are no measured throughput figures.
+
+### SW10 · TX completion register simulation
+
+The XSim testbench used the actual XPM implementation to check the new TX completion register block over 10,384 frames. The 12-bit counter wrapped twice. None of the 134 drain checks signaled completion early. The test also covered three reset-induced aborts. The block still awaits implementation.
+
+The card was unchanged. Arm-side PCIe enumeration and forwarding remain untested, and Linux was not updated.
 
 ## Next steps
 
