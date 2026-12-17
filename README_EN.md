@@ -98,7 +98,7 @@ In the [0.9.6.8 hardware run](docs/development/README_EN.md#d8s4-wrap-board), al
 
 [KMDF 0.9.6.9 and NDIS ring replay](docs/development/README_EN.md#d8s4-clear-model) have only been tested offline. The last hardware run used 0.9.6.8.
 
-[D9 frame switch](docs/development/README_EN.md#d9-switch) keeps both host links in direct mode by default. The Arm datapath has only run in simulation. Top-level synthesis is complete. Place-and-route and timing results are pending.
+[D9 frame switch](docs/development/README_EN.md#d9-switch) keeps both host links in direct mode by default. SW3 routed successfully but missed setup timing by 152 ps. The SW6 changes have passed simulation. D9 has yet to run on hardware.
 
 The one-hour optical endurance test ran on the `R4` bitstream built from the original workspace. From a fresh clone of this public repository, Vivado project generation and dual-endpoint XSim simulation have been verified; a full end-to-end synthesis, place-and-route, and bitstream build has not yet been re-run from scratch out of the public clone.
 

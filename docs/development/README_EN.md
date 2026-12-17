@@ -640,7 +640,17 @@ A separate four-clock simulation split 1,024 frames evenly across the two paths 
 
 The integration test stopped and restarted the Arm clock. Forwarding stayed off when the clock returned. The grant issued before the interruption was no longer valid. D9 now monitors the Arm clock, supports grant revocation and times out stalled waits. The optical self-test also has a runtime limit.
 
-Vivado completed top-level synthesis of the three QDMA instances, two CMACs and frame switch with no errors or critical warnings. Implementation has started. Placement, routing and timing results are pending. D9 has not been programmed onto the card.
+Vivado completed top-level synthesis of the three QDMA instances, two CMACs and frame switch with no errors or critical warnings.
+
+### SW3 · All setup violations fell in the CMAC0 clock domain
+
+All three PCIe blocks, both CMACs and the switch fit in one SLR. Vivado routed all 551,824 nets with no routing errors. The 300 MHz switch domain had +0.068 ns of setup slack. Across the full design, WNS was **−0.152 ns**. All 1,838 setup violations were in the CMAC0 clock domain.
+
+### SW6 · Wide-bus enables and frame length prediction
+
+SW6 revised the wide-bus enable logic and frame length prediction while keeping both x8 host links, the Arm path and on-chip switching between the optical ports. Both ports passed all five simulation scenarios. The Arm test split 1,024 frames evenly between the ports and returned all 1,024 completions. A separate cycle-by-cycle comparison of the TX FIFO matched for 34,630 cycles.
+
+The tests used models for QDMA and the physical interfaces. Post-route timing for SW6 remains unverified. D9 has not been flashed or tested on hardware, so there are no measured throughput figures.
 
 The D8S4 hardware run still ends with RX W1 at `0x300`.
 
