@@ -676,7 +676,7 @@ The tests used models for QDMA and the physical interfaces. Post-route timing fo
 
 Post-route optimization did not improve SW4. Two further pipeline changes are queued for evaluation.
 
-The common-clock SW9 build completed `route_design`. The router reported **WNS +0.013 ns and WHS +0.010 ns**, with zero TNS and THS. Three constraint-related critical warnings remain open. Timing sign-off is pending.
+The common-clock SW9 build completed `route_design`. The router reported **WNS +0.013 ns and WHS +0.010 ns**, with zero TNS and THS. The full SW9 post-route report confirmed both slack values. Sign-off still requires reopening the routed checkpoint, checking the three critical constraint warnings and reviewing the CDC and methodology reports.
 
 ### SW10 · TX completion register simulation
 
@@ -697,7 +697,13 @@ The receive-only UART2 monitor passed top-level syntax checks, ring buffer and A
 - **Selective mirroring.** Standalone RTL simulation exercised both optical ports with filters on MAC addresses or the outer EtherType. If the mirror path backs up, it drops the entire copy and increments a drop counter.
 - **Additional onboard 25G link.** Only FPGA resource reservation and IP generation have been checked.
 
-None of these changes went into SW9. There was no flash update, reboot or new hardware test.
+The management mailbox and PF routing logic, the two-port mirror and a RAM example with 4 KiB per direction have each been synthesized separately. The RAM example does not implement a full non-transparent bridge (NTB) or an external DDR datapath.
+
+### A 256 KiB RX payload queue in UltraRAM
+
+The queue uses a single clock and stores 512 data bits plus 64 bits of metadata per beat. A standalone implementation routed at a 250 MHz target used eight UltraRAM blocks. XSim covered a full queue, randomized backpressure, pointer wrap and reset.
+
+These prototypes remain outside the full SW9 design. No throughput measurements or flash updates were made.
 
 ## Next steps
 

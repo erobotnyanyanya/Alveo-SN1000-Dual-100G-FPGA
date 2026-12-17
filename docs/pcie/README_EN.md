@@ -40,7 +40,7 @@ The offline configuration check found one PF0 on each Gen4 x8 host endpoint. Nei
 
 The [D9 switch](../development/README_EN.md#d9-switch) selects one mode at a time. Host passthrough, per-port loopback, cross-port forwarding and Arm forwarding are mutually exclusive. Traffic cannot be split between the host and Arm concurrently.
 
-A [separate mailbox prototype](../development/README_EN.md#d9-candidates) pairs a proposed host PF1 with Arm PF0. It passed standalone simulation and is outside the SW9 build.
+A [separate mailbox prototype](../development/README_EN.md#d9-candidates) pairs a proposed host PF1 with Arm PF0. The mailbox and PF routing logic have been synthesized separately. Neither is part of SW9.
 
 ## One-Way Bandwidth Ceilings (After Line Coding Only)
 

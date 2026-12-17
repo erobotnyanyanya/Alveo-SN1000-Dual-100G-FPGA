@@ -39,7 +39,7 @@
 
 [D9 帧交换](../development/#d9-switch)一次只能选一种模式。主机直通、各口自环、双口交叉转发和 Arm 转发互斥，不能同时向主机和 Arm 分流。
 
-[控制邮箱候选方案](../development/#d9-candidates)另设主机 PF1 和 Arm PF0 通信。这个主机 PF1 只在独立仿真里验证过，尚未合入 SW9。
+[控制邮箱候选方案](../development/#d9-candidates)另设主机 PF1 和 Arm PF0 通信。邮箱和 PF 路由逻辑已单独综合，尚未合入 SW9。
 
 ## 同向带宽怎么算
 

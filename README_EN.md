@@ -98,7 +98,7 @@ In the [0.9.6.8 hardware run](docs/development/README_EN.md#d8s4-wrap-board), al
 
 [KMDF 0.9.6.9](docs/development/README_EN.md#d8s4-clear-board) switched the RX software context command from `INV` to `CLEAR`. RX W1 returned to zero on both endpoints. The driver released the buffers and rebuilt both queues without a reboot. All 1,024 frames across two rounds matched.
 
-[D9 frame switch](docs/development/README_EN.md#d9-switch) keeps both host links in direct mode by default. The SW9 router reported +0.013 ns WNS and +0.010 ns WHS. Three critical constraint warnings remain open. Timing sign-off and hardware tests are pending.
+[D9 frame switch](docs/development/README_EN.md#d9-switch) keeps both host links in direct mode by default. The SW9 post-route timing report shows +0.013 ns WNS and +0.010 ns WHS. Three critical constraint warnings remain open. Timing sign-off and hardware tests are pending.
 
 The one-hour optical endurance test ran on the `R4` bitstream built from the original workspace. From a fresh clone of this public repository, Vivado project generation and dual-endpoint XSim simulation have been verified; a full end-to-end synthesis, place-and-route, and bitstream build has not yet been re-run from scratch out of the public clone.
 
