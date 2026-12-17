@@ -25,13 +25,20 @@ The table uses the IP setting `PCIE4C_X0Y*`. The [netlist check](../../d8/dual_x
 - **Reversed bracket-to-port numbering**: Logical `PORT 0` on lower slot lanes `[7:0]` (`X0Y1`) wires to front-panel **`QSFP2`**, whereas logical `PORT 1` on upper slot lanes `[15:8]` (`X0Y0`) wires to **`QSFP1`**.
 - **Select the device first.** Each QDMA 5.1 endpoint has its own PF0 and local QID 0, with FLR disabled. Read [BAR2 offset `0x500C`](../../d8/p9/src/utility/d8_endpoint.sv) to identify the logical port. PCIe enumeration order can change.
 - **One reset for both host links.** Each endpoint has a 512-bit, 250 MHz AXI-Stream interface (128 Gb/s at one full beat per cycle) and a 125 MHz control interface. [Each path](../../d8/p9/src/utility/d8_path_epoch.sv) tracks readiness and TX drain independently. Asserting slot `PERST#` resets both endpoints.
-- **Arm has its own eight lanes.** [d8_arm.sv](../../d8/p9/src/d8_arm.sv) already instantiates the bridge and returns identification words over AXI-Lite. The [Arm IP configuration](../../d8/p9/src/qdma_subsystem/vivado_ip/qdma_no_sriov_1_au45n.tcl) selects X0Y2. This link contributes no host bandwidth. Arm software and traffic handling come after the optical ports and Windows driver.
+- **Arm has its own eight lanes.** [d8_arm.sv](../../d8/p9/src/d8_arm.sv) already instantiates the bridge and returns identification words over AXI-Lite. The [Arm IP configuration](../../d8/p9/src/qdma_subsystem/vivado_ip/qdma_no_sriov_1_au45n.tcl) selects X0Y2. This link contributes no host bandwidth. D8 leaves Arm traffic handling unimplemented.
 
 ### Where the second QDMA connects
 
 AMD lists both Gen4 x8 links under [U45N host interfaces](https://www.amd.com/en/products/accelerators/alveo/u45n/a-u45n-p08g-pq-g.html). The [DS1014 block diagram](https://docs.amd.com/r/en-US/ds1014-u45n/Block-Diagram) shows a separate Gen3 x8 link between the FPGA and the LX2162A. Those specifications apply to the U45N.
 
 In [OpenNIC Shell at 940907f](https://github.com/Xilinx/open-nic-shell/blob/940907fc99fc8d73dbea0028b3a23095a660a42a/src/open_nic_shell.sv), one QDMA faces the host and the other faces Arm. D8S4 uses [three PCIe hard blocks](../../d8/dual_x8/phy/review.tcl#L228-L254). Both host endpoints advertised Gen4 x8 and negotiated Gen3 x8 on the test system. The Arm bridge implements a few register reads. Link training on that interface remains unverified.
+
+<a id="d9-pf"></a>
+### D9 Packet Fabric · Which link exposes PF1?
+
+The offline configuration check found one PF0 on each Gen4 x8 host endpoint. Neither host endpoint has a management PF1. The FPGA instantiates a third QDMA facing the onboard LX2162A. That instance exposes PF0 and PF1 over a separate link configured for Gen3 x8. Negotiated speed and width on this link have yet to be measured.
+
+The [D9 switch](../development/README_EN.md#d9-switch) selects one mode at a time. Host passthrough, per-port loopback, cross-port forwarding and Arm forwarding are mutually exclusive. Traffic cannot be split between the host and Arm concurrently.
 
 ## One-Way Bandwidth Ceilings (After Line Coding Only)
 

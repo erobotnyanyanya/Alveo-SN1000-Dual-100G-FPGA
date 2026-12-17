@@ -664,7 +664,7 @@ SW4 retains all three independent PCIe links, both CMACs and the packet switch. 
 | SW3 | +0.068 ns | −0.152 ns | — | 1,838 |
 | SW4 | +0.172 ns | −0.065 ns | +0.003 ns | 57 |
 
-The remaining setup violations cluster in CMAC0. SW4 still misses timing. An independent review and other implementation runs are in progress.
+The remaining setup violations cluster in CMAC0. SW4 still misses timing. Reopening the routed checkpoint reproduced the −0.065 ns WNS and all 57 setup violations. CDC and TIMING-7 issues remain open while other placement runs continue.
 
 ### SW6 · Wide-bus enables and frame length prediction
 
@@ -678,6 +678,12 @@ The XSim testbench used the actual XPM implementation to check the new TX comple
 
 The card was unchanged. Arm-side PCIe enumeration and forwarding remain untested, and Linux was not updated.
 
+### Packet Fabric and receive-only UART2 checks
+
+The [QDMA configuration review](../pcie/README_EN.md#d9-pf) placed both functions of the dual-PF interface on the FPGA-to-LX2162A link. Each host endpoint has only PF0. MAC-based steering applies within Arm mode. It cannot send traffic to Arm and the host at the same time.
+
+The receive-only UART2 monitor passed top-level syntax checks, ring buffer and AXI readout tests, and a Tcl dry run. It has yet to go through synthesis or run on the card. Linux work so far consists of an offline review of the public SDK sources and board configuration.
+
 ## Next steps
 
-Sustained traffic on both ports remains to be tested. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm software development has yet to start and will follow the dual-port and driver work.
+Sustained traffic on both ports remains to be tested. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. The Linux port will start once FPGA timing closes and the remaining critical issues are resolved.

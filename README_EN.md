@@ -24,7 +24,7 @@ Back in the Windows host, both PCIe endpoints enumerated after slot bifurcation,
 | Host PCIe split (`D8`–`D8S4`) | [Windows enumerated two independent Gen3 x8 endpoints](d8/results/host-links.txt) under `x8+x8` BIOS bifurcation. Dual Gen4 x8 negotiation awaits a Gen4-bifurcating host. |
 | Module startup | D8S1 exposed the cage pins. D8S2 lowered both `LPMode` pins automatically but logged persistent QSFP2 CH1 errors after a cold boot. D8S3 saw no errors even before its RX restart. |
 | Host DMA (D8S4) | [KMDF 0.9.6.9](docs/development/README_EN.md#d8s4-clear-board) passed two full-ring runs of 256 frames per direction (64 bytes each), including queue teardown and rebuild. Sustained throughput and NDIS networking remain untested. |
-| Onboard Arm SoC | Dedicated internal `PCIe x8` link reserved in top-level RTL without using host slot lanes; Arm software work starts after dual-port Windows driver bring-up. |
+| Onboard Arm SoC | D9 targets Gen3 x8 on the separate FPGA-to-LX2162A link. Link training remains unverified. |
 
 <a id="line-rate-test"></a>
 
@@ -63,7 +63,7 @@ On first boot in the PC, Windows saw only one device. Enabling `x8+x8` bifurcati
 
 Each endpoint advertises Gen4 x8 with FLR disabled, shares physical slot `PERST#`, and runs its AXI-Lite control plane at `125 MHz`. The host datapath accepts `64–1518` byte frames, separate from the `8,192`-byte frames used by the standalone optical generator.
 
-Between the FPGA and the onboard Arm processor, a dedicated internal `PCIe x8` interface remains reserved without consuming any of the 16 host slot lanes. Arm bring-up is queued behind dual-QSFP28 startup and the Windows host driver.
+Between the FPGA and the onboard Arm processor, a dedicated internal `PCIe x8` interface remains reserved without consuming any of the 16 host slot lanes. In the [D9 configuration](docs/pcie/README_EN.md#d9-pf), only this internal interface exposes PF1. Each host endpoint exposes PF0 alone.
 
 ## Booting from flash
 

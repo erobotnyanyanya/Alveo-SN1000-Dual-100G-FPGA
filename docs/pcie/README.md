@@ -20,7 +20,7 @@
 
 表中按 IP 配置写作 `PCIE4C_X0Y*`。[网表检查脚本](../../d8/dual_x8/phy/review.tcl#L148-L151)核对原语 LOC 时用的是 `PCIE4CE4_X0Y*`。
 
-板载 Arm 的 x8 不占主机插槽的 16 条通道，也不计入主机带宽。RTL 已经接上桥接逻辑，AXI-Lite 能返回设计标识和端口号。Arm 软件和业务通路留到双口 QSFP28 和 Windows 驱动稳定后再做。
+板载 Arm 的 x8 不占主机插槽的 16 条通道，也不计入主机带宽。RTL 已经接上桥接逻辑，AXI-Lite 能返回设计标识和端口号。D8 没有接入 Arm 业务流量。
 
 **驱动先选设备，再选队列。** 两个端点各有一套 QDMA 5.1，都只开 PF0，收发都用本地 QID 0。要找挡板上的 QSFP1，得选逻辑端口 1。主机枚举顺序可能变化，换机器或插槽后可读 [BAR2 + `0x500C`](../../d8/p9/src/utility/d8_endpoint.sv) 核对逻辑端口号。
 
@@ -31,6 +31,13 @@
 [AMD 的 U45N 产品页](https://www.amd.com/en/products/accelerators/alveo/u45n/a-u45n-p08g-pq-g.html)把两路 Gen4 x8 都列在主机接口一栏。[DS1014 框图](https://docs.amd.com/r/en-US/ds1014-u45n/Block-Diagram)里，FPGA 到 LX2162A 另走一条板内 Gen3 x8。这两处规格说的都是 U45N。
 
 [OpenNIC Shell 的双 QDMA 示例](https://github.com/Xilinx/open-nic-shell/blob/940907fc99fc8d73dbea0028b3a23095a660a42a/src/open_nic_shell.sv)（940907f）一路接主机，一路接 Arm。D8S4 用了[三个 PCIe 硬核](../../d8/dual_x8/phy/review.tcl#L228-L254)。两路主机端点都上报 Gen4 x8 能力，实机都协商到 Gen3 x8。Arm 侧只做了几个寄存器的读响应，还没验证板内链路能否建起来。
+
+<a id="d9-pf"></a>
+### D9 Packet Fabric · PF1 接在哪条链路上
+
+离线核对了三套 QDMA 的配置。主机侧两条链路各按 Gen4 x8 设计，每个端点只开 PF0，主机侧没有管理用的 PF1。双 PF 在第三套 QDMA 上，由 FPGA 向板载 LX2162A 提供 PF0 和 PF1。板内链路按 Gen3 x8 配置，实际协商速率和宽度还没测。
+
+[D9 帧交换](../development/#d9-switch)一次只能选一种模式。主机直通、各口自环、双口交叉转发和 Arm 转发互斥，不能同时向主机和 Arm 分流。
 
 ## 同向带宽怎么算
 
