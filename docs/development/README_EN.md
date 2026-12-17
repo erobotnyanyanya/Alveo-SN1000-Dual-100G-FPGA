@@ -672,6 +672,12 @@ SW6 revised the wide-bus enable logic and frame length prediction while keeping 
 
 The tests used models for QDMA and the physical interfaces. Post-route timing for SW6 remains unverified. D9 has not been flashed or tested on hardware, so there are no measured throughput figures.
 
+### SW9 · Common-clock routing results
+
+Post-route optimization did not improve SW4. Two further pipeline changes are queued for evaluation.
+
+The common-clock SW9 build completed `route_design`. The router reported **WNS +0.013 ns and WHS +0.010 ns**, with zero TNS and THS. Three constraint-related critical warnings remain open. Timing sign-off is pending.
+
 ### SW10 · TX completion register simulation
 
 The XSim testbench used the actual XPM implementation to check the new TX completion register block over 10,384 frames. The 12-bit counter wrapped twice. None of the 134 drain checks signaled completion early. The test also covered three reset-induced aborts. The block still awaits implementation.
@@ -683,6 +689,15 @@ The card was unchanged. Arm-side PCIe enumeration and forwarding remain untested
 The [QDMA configuration review](../pcie/README_EN.md#d9-pf) placed both functions of the dual-PF interface on the FPGA-to-LX2162A link. Each host endpoint has only PF0. MAC-based steering applies within Arm mode. It cannot send traffic to Arm and the host at the same time.
 
 The receive-only UART2 monitor passed top-level syntax checks, ring buffer and AXI readout tests, and a Tcl dry run. It has yet to go through synthesis or run on the card. Linux work so far consists of an offline review of the public SDK sources and board configuration.
+
+<a id="d9-candidates"></a>
+### Standalone experiments outside SW9
+
+- **Control mailbox.** A prototype connects a proposed host PF1 to Arm PF0. Bidirectional XSim tests covered access permissions, partial writes, clock pauses and isolation from host PF0.
+- **Selective mirroring.** Standalone RTL simulation exercised both optical ports with filters on MAC addresses or the outer EtherType. If the mirror path backs up, it drops the entire copy and increments a drop counter.
+- **Additional onboard 25G link.** Only FPGA resource reservation and IP generation have been checked.
+
+None of these changes went into SW9. There was no flash update, reboot or new hardware test.
 
 ## Next steps
 

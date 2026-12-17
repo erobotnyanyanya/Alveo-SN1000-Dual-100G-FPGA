@@ -40,6 +40,8 @@ The offline configuration check found one PF0 on each Gen4 x8 host endpoint. Nei
 
 The [D9 switch](../development/README_EN.md#d9-switch) selects one mode at a time. Host passthrough, per-port loopback, cross-port forwarding and Arm forwarding are mutually exclusive. Traffic cannot be split between the host and Arm concurrently.
 
+A [separate mailbox prototype](../development/README_EN.md#d9-candidates) pairs a proposed host PF1 with Arm PF0. It passed standalone simulation and is outside the SW9 build.
+
 ## One-Way Bandwidth Ceilings (After Line Coding Only)
 
 Both PCIe Gen3 (`8 GT/s` per lane) and Gen4 (`16 GT/s` per lane) use `128b/130b` encoding. Multiplying `lane count × transfer rate × 128/130` gives the raw **one-way** payload ceiling after line coding (excluding the internal Arm link, and prior to TLP header overhead, DLLP link traffic, and QDMA descriptor/completion overhead):
