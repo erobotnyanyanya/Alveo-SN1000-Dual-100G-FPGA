@@ -23,7 +23,7 @@ Back in the Windows host, both PCIe endpoints enumerated after slot bifurcation,
 | Dual 100GbE optics (`D8`) | Concurrent 100 Gb/s line rate in both directions over a single OM4 jumper on a standalone carrier (modules pre-initialized, host DMA off; 5.5B frames/direction). |
 | Host PCIe split (`D8`–`D8S4`) | [Windows enumerated two independent Gen3 x8 endpoints](d8/results/host-links.txt) under `x8+x8` BIOS bifurcation. Dual Gen4 x8 negotiation awaits a Gen4-bifurcating host. |
 | Module startup | D8S1 exposed the cage pins. D8S2 lowered both `LPMode` pins automatically but logged persistent QSFP2 CH1 errors after a cold boot. D8S3 saw no errors even before its RX restart. |
-| Host DMA (D8S4) | [KMDF 0.9.6.8](docs/development/README_EN.md#d8s4-wrap-board) verified 256 frames of 64 bytes each way over two Gen3 x8 links. Both descriptor indices wrapped. Safe queue drain and sustained throughput remain unverified. |
+| Host DMA (D8S4) | [KMDF 0.9.6.9](docs/development/README_EN.md#d8s4-clear-board) passed two full-ring runs of 256 frames per direction (64 bytes each), including queue teardown and rebuild. Sustained throughput and NDIS networking remain untested. |
 | Onboard Arm SoC | Dedicated internal `PCIe x8` link reserved in top-level RTL without using host slot lanes; Arm software work starts after dual-port Windows driver bring-up. |
 
 <a id="line-rate-test"></a>
@@ -96,7 +96,7 @@ The [`D8S4` C2H queue-drain overlay](d8s4/README_EN.md) packages dual-endpoint d
 
 In the [0.9.6.8 hardware run](docs/development/README_EN.md#d8s4-wrap-board), all 512 frames matched. Both CQ ACK counts reached 256 and both STOP checks passed. RX W1 stayed at `0x300` after the descriptor indices wrapped and credits reached zero. The driver retained both DMA buffers.
 
-[KMDF 0.9.6.9 and NDIS ring replay](docs/development/README_EN.md#d8s4-clear-model) have only been tested offline. The last hardware run used 0.9.6.8.
+[KMDF 0.9.6.9](docs/development/README_EN.md#d8s4-clear-board) switched the RX software context command from `INV` to `CLEAR`. RX W1 returned to zero on both endpoints. The driver released the buffers and rebuilt both queues without a reboot. All 1,024 frames across two rounds matched.
 
 [D9 frame switch](docs/development/README_EN.md#d9-switch) keeps both host links in direct mode by default. SW3 routed successfully but missed setup timing by 152 ps. The SW6 changes have passed simulation. D9 has yet to run on hardware.
 

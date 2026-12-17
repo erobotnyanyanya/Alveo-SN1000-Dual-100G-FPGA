@@ -617,7 +617,7 @@ The descriptor index wrapped from 255 to 0 and credits fell to zero. All 110 RX 
 <a id="d8s4-clear-model"></a>
 ### KMDF 0.9.6.9 · RX software context clear
 
-The last hardware run used 0.9.6.8. RX W1 stayed at `0x300` on both endpoints after descriptor wrap, so the driver retained both DMA buffers. The 0.9.6.9 candidate replaces `INV` with `CLEAR` on the RX software context and still requires both endpoints to be idle before releasing either buffer. It passed the offline build and fault injection tests. The package was test-signed and verified locally but has not been installed.
+The preceding hardware run used 0.9.6.8. RX W1 stayed at `0x300` on both endpoints after descriptor wrap, so the driver retained both DMA buffers. The 0.9.6.9 candidate replaces `INV` with `CLEAR` on the RX software context and still requires both endpoints to be idle before releasing either buffer. It passed the offline build and fault injection tests. The package was test-signed and verified locally before installation.
 
 ### Dual-endpoint traffic and queue shutdown in the CPU model
 
@@ -625,7 +625,16 @@ An empty completion queue on the last poll left a race in the separate continuou
 
 During shutdown the driver now acknowledges late completions without replenishing the RX ring. It keeps buffers backing outstanding NDIS `NET_BUFFER_LIST` objects until NDIS returns them. Cancellation blocks further RX descriptor posts.
 
-The CPU model ran 131,584 frames per endpoint and passed 88 fault cases involving delayed state changes and eight cancellation interleavings. The integrated NDIS and ring replay ran 65,553 frames per endpoint in each of two scenarios, one with normal shutdown and one with RX W1 stuck at `0x300` on both endpoints. AddressSanitizer reported no errors in either replay. Hardware queue drain, network connectivity and sustained throughput remain unverified.
+The CPU model ran 131,584 frames per endpoint and passed 88 fault cases involving delayed state changes and eight cancellation interleavings. The integrated NDIS and ring replay ran 65,553 frames per endpoint in each of two scenarios, one with normal shutdown and one with RX W1 stuck at `0x300` on both endpoints. AddressSanitizer reported no errors in either replay. Both runs used simulated queues.
+
+<a id="d8s4-clear-board"></a>
+### KMDF 0.9.6.9 · Draining and rebuilding both queues without a reboot
+
+With 0.9.6.8, invalidating the RX software context (`INV`) left RX W1 at `0x300` for all 110 polls on each endpoint. With `CLEAR` in 0.9.6.9, both endpoints went from `0x300` to zero and stayed there for three consecutive reads in each round.
+
+The driver released the DMA buffers, rebuilt both queues in place and ran the same full-ring test again. No driver removal, reboot or flash update was needed. Each endpoint transmitted 256 64-byte frames and received 256 from its peer per round. All **1,024 transfers** matched across the two rounds. Both sides passed CQ ACK, marker, STOP, credit and buffer release checks with no new FEC corrections. The final state was `ready`, with `completed=2` and `held=0`.
+
+These were two bounded hardware DMA runs. Sustained traffic, line rate and NDIS networking remain untested.
 
 <a id="d9-switch"></a>
 ## D9 · A 512-bit AXI-Stream frame switch
@@ -652,8 +661,6 @@ SW6 revised the wide-bus enable logic and frame length prediction while keeping 
 
 The tests used models for QDMA and the physical interfaces. Post-route timing for SW6 remains unverified. D9 has not been flashed or tested on hardware, so there are no measured throughput figures.
 
-The D8S4 hardware run still ends with RX W1 at `0x300`.
-
 ## Next steps
 
-Verify queue drain and resource release before testing sustained traffic. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm software development has yet to start and will follow the dual-port and driver work.
+Sustained traffic on both ports remains to be tested. The earlier W4 mismatch remains unexplained. The FPGA has a dedicated PCIe x8 link reserved for the onboard Arm processor, separate from the two host links. Arm software development has yet to start and will follow the dual-port and driver work.

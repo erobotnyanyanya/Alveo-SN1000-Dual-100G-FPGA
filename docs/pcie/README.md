@@ -54,6 +54,6 @@ Gen3 每条 lane 跑 8 GT/s，Gen4 跑 16 GT/s。下表按链路宽度 × 每条
 | PORT 1 | QSFP1 | Gen4 x8 | Gen3 x8 |
 | PORT 0 | QSFP2 | Gen4 x8 | Gen3 x8 |
 
-[D8 双口一小时烤机](../../d8/results/endurance_verified.txt)用的是独立底板，主机 DMA 全程关闭。后来 [D8S4 在双 Gen3 x8 上实测](../development/#d8s4-recovery-board)，两个方向各传 255 帧，每帧 64 字节，510 帧都对了，接收队列能否安全排空还没确认。
+[D8 双口一小时烤机](../../d8/results/endurance_verified.txt)用的是独立底板，主机 DMA 全程关闭。[D8S4 配合 KMDF 0.9.6.9](../development/#d8s4-clear-board) 在主机上分两轮传了 1,024 个短帧，两轮之间完成了双端排空和队列原地重建。
 
-下一轮要在支持 Gen4 和 `x8+x8` 拆分的平台上先核对两路协商速率和宽度。等驱动能安全停队并回收资源，再让两个口同时往主机收包，对照 DMA 完成量、主机实收字节和丢包计数。双 Gen4 x8 和主机持续 200 Gb/s 仍待实测。
+下一轮要在支持 Gen4 和 `x8+x8` 拆分的平台上先核对两路协商速率和宽度。再让两个口同时往主机收包，对照 DMA 完成量、主机实收字节和丢包计数。双 Gen4 x8 和主机持续 200 Gb/s 仍待实测。

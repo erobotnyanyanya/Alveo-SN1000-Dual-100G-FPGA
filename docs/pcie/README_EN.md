@@ -57,7 +57,7 @@ While the [Vivado project checks](../../d8/results/project.txt) confirm that bot
 | 1 | QSFP1 | Gen4 x8 | Gen3 x8 |
 | 0 | QSFP2 | Gen4 x8 | Gen3 x8 |
 
-[D8S4 host DMA](../development/README_EN.md#d8s4-recovery-board) verified 255 frames per direction on Gen3 x8 links. RX drain remains unconfirmed.
+[D8S4 with KMDF 0.9.6.9](../development/README_EN.md#d8s4-clear-board) transferred 1,024 short frames over two rounds, draining and rebuilding both queues between rounds without a reboot.
 
 - **The one-hour dual-100GbE run bypassed PCIe**: The [`D8` 11-billion-frame endurance test](../../d8/results/endurance_verified.txt) ran on a standalone carrier with host PCIe links and DMA disabled, using on-chip generators and checkers over an external OM4 loopback.
-- **Dual Gen4 x8 negotiation and 200 Gb/s host DMA remain untested**: Qualifying full host bandwidth requires a **Gen4-capable host supporting `x8+x8` bifurcation**—verifying Gen4 x8 negotiation on both endpoints first, and once Windows driver queue drain and buffer teardown are finalized, measuring concurrent C2H DMA completions, host-memory byte rates, and drop counters across both ports simultaneously (see [`../development/README_EN.md`](../development/README_EN.md) for current KMDF progress).
+- **Dual Gen4 x8 negotiation and 200 Gb/s host DMA remain untested**: Qualifying full host bandwidth requires a **Gen4-capable host supporting `x8+x8` bifurcation**—verifying Gen4 x8 negotiation on both endpoints first, then measuring concurrent C2H DMA completions, host-memory byte rates, and drop counters across both ports simultaneously (see [`../development/README_EN.md`](../development/README_EN.md) for current KMDF progress).

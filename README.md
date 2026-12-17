@@ -86,7 +86,7 @@ FPGA 和板载 Arm 之间还单独留了一条板内 PCIe x8，不占主机插�
 
 [KMDF 0.9.6.8](docs/development/#d8s4-wrap-board) 在双 Gen3 x8 上双向各传 256 帧，每帧 64 字节。512 帧校验通过，两端 CQ ACK 都到 256，STOP 均通过。描述符索引回绕、credit 归零后，RX W1 仍为 `0x300`。排空未确认，两端 DMA 缓冲区都保留了。持续吞吐待测。
 
-[KMDF 0.9.6.9 和 NDIS 收发环回放](docs/development/#d8s4-clear-model)目前只做了离线验证，实卡进度仍以 0.9.6.8 为准。
+[KMDF 0.9.6.9](docs/development/#d8s4-clear-board) 把接收队列软件上下文的 `INV` 换成 `CLEAR` 后，两端 RX W1 都回到了 0。驱动释放缓冲区，原地重建队列再跑一轮。每轮每端收发各 256 帧，每帧 64 字节。两轮双向共 1,024 帧全部校验通过，持续吞吐和 NDIS 联网还没测。
 
 [D9 帧交换原型](docs/development/#d9-switch)默认保留双路主机直通。SW3 全芯片布线完成，时序未收敛（WNS −0.152 ns）。SW6 的改动已通过离线仿真，D9 尚未上板。
 
